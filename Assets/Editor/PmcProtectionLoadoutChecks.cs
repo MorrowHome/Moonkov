@@ -105,7 +105,7 @@ public static class PmcProtectionLoadoutChecks
         string shieldId = health.ShieldItem.ToString();
         health.ShieldCharge = 20; health.ShieldEnergy = 15.5f;
         EnergyShieldEquipment.Flush(ref health, inventory);
-        var brain = (DollSingerEnemyBrain)System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(DollSingerEnemyBrain));
+        var brain = (DollSingerEnemyBrain)System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(EntityState<DollSingerEnemyBrain>));
         brain.Inventory = inventory; brain.Action = PmcAction.Scavenge;
         Check(PmcShieldSupply.MayRecharge(brain, health, false, true, 10), "safe raider can replenish a low shield");
         Check(!PmcShieldSupply.MayRecharge(brain, health, true, true, 10) &&
@@ -279,11 +279,11 @@ public static class PmcProtectionLoadoutChecks
         RaidHealth.CombatDamage(ref health, BodyPart.Chest, 60, 1, RaidDamageKind.Bullet, new float3(1, 1, 1));
         var npc = manager.CreateEntity(typeof(DollSingerEnemy), typeof(Simulate), typeof(PredictedPlayerGhost));
         manager.SetComponentData(npc, health);
-        manager.AddComponentObject(npc, new DollSingerEnemyBrain { Inventory = inventory });
+        manager.AddState(npc, new DollSingerEnemyBrain { Inventory = inventory });
         var clash = manager.CreateEntity(typeof(DollSingerEnemy), typeof(ClashBot), typeof(Simulate), typeof(PredictedPlayerGhost));
         var clashInventory = inventory.Clone();
         manager.SetComponentData(clash, health);
-        manager.AddComponentObject(clash, new DollSingerEnemyBrain { Inventory = clashInventory });
+        manager.AddState(clash, new DollSingerEnemyBrain { Inventory = clashInventory });
         var scavengerInventory = InventoryGraph.Create(false);
         var cache = ShieldCache(35, 60, out string scavengedId);
         var scavengerHealth = new PredictedPlayerGhost(); RaidHealth.Initialize(ref scavengerHealth);
@@ -292,7 +292,7 @@ public static class PmcProtectionLoadoutChecks
             throw new InvalidOperationException("Scavenged shield fixture");
         var scavenger = manager.CreateEntity(typeof(DollSingerEnemy), typeof(Simulate), typeof(PredictedPlayerGhost));
         manager.SetComponentData(scavenger, scavengerHealth);
-        manager.AddComponentObject(scavenger, new DollSingerEnemyBrain { Inventory = scavengerInventory });
+        manager.AddState(scavenger, new DollSingerEnemyBrain { Inventory = scavengerInventory });
         world.SetTime(new TimeData(7, 7));
         ref var system = ref world.Unmanaged.GetUnsafeSystemRef<ServerGameSystem>(handle);
         ref var state = ref world.Unmanaged.ResolveSystemStateRef(handle);

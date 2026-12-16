@@ -75,7 +75,7 @@ namespace Unity.MP_FPS {
             using var entities = query.ToEntityArray(Allocator.Temp);
             int victims = 0;
             foreach (var entity in entities) {
-                var root = manager.GetComponentObject<GhostGameObjectLink>(entity).LinkedInstance;
+                var root = manager.GetComponentData<GhostGameObjectLink>(entity).LinkedInstance;
                 if (!root || root.gameObject.scene.GetPhysicsScene() != scene) continue;
                 var health = manager.GetComponentData<PredictedPlayerGhost>(entity);
                 if (health.CurrentHealth <= 0) continue;

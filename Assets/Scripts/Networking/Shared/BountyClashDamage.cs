@@ -1,6 +1,6 @@
 // 战斗伤害跨玩法的入口。记录攻击者出手时的身份，按当前玩法区分队友、自伤和可受伤对象，再把实际伤害交给 RaidHealth 与战绩统计。
 using Unity.Entities;
-using Unity.NetCode;
+using Unity.Netcode;
 
 namespace Unity.MP_FPS {
     public enum RaidDamageKind : byte {
@@ -92,9 +92,9 @@ namespace Unity.MP_FPS {
                         break;
                     }
             }
-            using var arena = world.EntityManager.CreateEntityQuery(typeof(ArenaMatch));
+            using var arena = world.EntityManager.CreateEntityQuery(typeof(EntityState<ArenaMatch>));
             if (!arena.IsEmptyIgnoreFilter) {
-                var arenaMatch = world.EntityManager.GetComponentObject<ArenaMatch>(arena.GetSingletonEntity());
+                var arenaMatch = world.EntityManager.GetState<ArenaMatch>(arena.GetSingletonEntity());
                 foreach (var (connection, player) in arenaMatch.Players)
                     if (world.EntityManager.HasComponent<NetworkId>(connection) &&
                         world.EntityManager.GetComponentData<NetworkId>(connection).Value == networkId) {
@@ -106,9 +106,9 @@ namespace Unity.MP_FPS {
                     }
                 return source;
             }
-            using var query = world.EntityManager.CreateEntityQuery(typeof(BountyClashWorld));
+            using var query = world.EntityManager.CreateEntityQuery(typeof(EntityState<BountyClashWorld>));
             if (query.CalculateEntityCount() != 1) return source;
-            var match = world.EntityManager.GetComponentObject<BountyClashWorld>(query.GetSingletonEntity()).Match;
+            var match = world.EntityManager.GetState<BountyClashWorld>(query.GetSingletonEntity()).Match;
             if (match != null)
                 foreach (var p in match.Players.Values)
                     if (p.Connected && p.NetworkId == networkId) {
@@ -190,12 +190,12 @@ namespace Unity.MP_FPS {
             int classicVictim = 0;
             if (health.ClashEnabled) {
                 if (health.ClashLife != ClashLife.Alive || health.CurrentHealth <= 0) return 0;
-                using var arena = manager.CreateEntityQuery(typeof(ArenaMatch));
+                using var arena = manager.CreateEntityQuery(typeof(EntityState<ArenaMatch>));
                 if (!arena.IsEmptyIgnoreFilter) {
                     if (!health.ClashCanAct || !manager.HasComponent<ClashPlayer>(victim)) return 0;
                     var identity = manager.GetComponentData<ClashPlayer>(victim);
                     if (source.Epoch != 0 && source.Epoch != identity.Epoch) return 0;
-                    var match = manager.GetComponentObject<ArenaMatch>(arena.GetSingletonEntity());
+                    var match = manager.GetState<ArenaMatch>(arena.GetSingletonEntity());
                     bool sameTeam = source.HasMatchTeam
                         ? source.TeamId == identity.TeamId
                         : match.IsAlly(source.ParticipantId, identity.TeamId);
@@ -245,9 +245,9 @@ namespace Unity.MP_FPS {
             ClashDamageSource source,
             RaidDamageKind kind,
             ref float amount) {
-            using var worlds = manager.CreateEntityQuery(typeof(BountyClashWorld));
+            using var worlds = manager.CreateEntityQuery(typeof(EntityState<BountyClashWorld>));
             if (worlds.CalculateEntityCount() != 1) return false;
-            var match = manager.GetComponentObject<BountyClashWorld>(worlds.GetSingletonEntity()).Match;
+            var match = manager.GetState<BountyClashWorld>(worlds.GetSingletonEntity()).Match;
             if (match == null || match.Phase != ClashPhase.Active) return false;
             if (source.Epoch != 0 && source.Epoch != match.Epoch) return false;
             ClashParticipant attacker = null;

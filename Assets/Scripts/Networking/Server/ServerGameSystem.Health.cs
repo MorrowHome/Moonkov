@@ -1,6 +1,7 @@
 // 服务端每帧更新保护装备和远征生存数值。这里把人物位置与移动状态代入供氧、饥渴等共用规则，玩家与普通 PMC 均有各自更新。
 using Unity.Entities;
-using Unity.NetCode;
+using Unity.Netcode;
+using Unity.Netcode.NetcodeTime;
 using Unity.Transforms;
 using UnityEngine;
 
@@ -17,7 +18,7 @@ namespace Unity.MP_FPS {
                          .WithEntityAccess()) {
                 var player = joined.ValueRO.PlayerEntity;
                 if (!SystemAPI.Exists(player) || !SystemAPI.HasComponent<PredictedPlayerGhost>(player) ||
-                    !state.EntityManager.HasComponent<RaidInventoryState>(entity))
+                    !state.EntityManager.HasComponent<EntityState<RaidInventoryState>>(entity))
                     continue;
                 var health = SystemAPI.GetComponentRW<PredictedPlayerGhost>(player);
                 var inventory = GetRaidInventory(ref state, entity);
@@ -34,15 +35,15 @@ namespace Unity.MP_FPS {
             // 回复规则，普通 PMC 的生命维持则由下方更新。
             foreach (var (health, entity) in SystemAPI.Query<RefRW<PredictedPlayerGhost>>()
                          .WithAll<DollSingerEnemy, Simulate>().WithEntityAccess()) {
-                if (!state.EntityManager.HasComponent<DollSingerEnemyBrain>(entity)) continue;
-                var brain = state.EntityManager.GetComponentObject<DollSingerEnemyBrain>(entity);
+                if (!state.EntityManager.HasComponent<EntityState<DollSingerEnemyBrain>>(entity)) continue;
+                var brain = state.EntityManager.GetState<DollSingerEnemyBrain>(entity);
                 EnergyShieldEquipment.Tick(ref health.ValueRW, brain.Inventory, SystemAPI.Time.DeltaTime);
             }
         }
 
         private void UpdateSurvival(ref SystemState state) {
             UpdateProtectionGear(ref state);
-            if (ClashEnabled(ref state) || SystemAPI.ManagedAPI.HasSingleton<ArenaMatch>()) return;
+            if (ClashEnabled(ref state) || SystemAPI.HasSingleton<EntityState<ArenaMatch>>()) return;
             var map = MoonRaidMap.Active;
             if (map == null) return;
             // 供氧、饥渴和缺氧伤害按服务器当前 tick 推进。客户端只读同步数值，预测重放不会再次扣氧。
@@ -61,7 +62,7 @@ namespace Unity.MP_FPS {
                 var position = (Vector3)SystemAPI.GetComponent<LocalTransform>(player).Position;
                 RaidInventoryState inventory = null;
                 bool? moving = null;
-                if (state.EntityManager.HasComponent<RaidInventoryState>(connection)) {
+                if (state.EntityManager.HasComponent<EntityState<RaidInventoryState>>(connection)) {
                     inventory = GetRaidInventory(ref state, connection);
                     // 拿真实位置变化和控制器速度一起判断移动。被墙卡住时速度字段可能还显示在走，这时氧气不用按跑动消耗。
                     bool actualMove = inventory.SurvivalMotion.Observe(position, SystemAPI.Time.DeltaTime);
@@ -89,9 +90,9 @@ namespace Unity.MP_FPS {
             foreach (var (pose, health, entity) in SystemAPI.Query<RefRO<LocalTransform>, RefRW<PredictedPlayerGhost>>()
                          .WithAll<DollSingerEnemy, Simulate>().WithNone<ClashBot>().WithEntityAccess()) {
                 if (health.ValueRO.CurrentHealth <= 0 ||
-                    !state.EntityManager.HasComponent<DollSingerEnemyBrain>(entity))
+                    !state.EntityManager.HasComponent<EntityState<DollSingerEnemyBrain>>(entity))
                     continue;
-                var brain = state.EntityManager.GetComponentObject<DollSingerEnemyBrain>(entity);
+                var brain = state.EntityManager.GetState<DollSingerEnemyBrain>(entity);
                 Vector3 position = pose.ValueRO.Position;
                 bool moved = brain.OxygenMotion.Observe(position, dt);
                 bool sample = now >= brain.NextAtmosphereSample;

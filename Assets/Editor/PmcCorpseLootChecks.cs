@@ -154,7 +154,7 @@ public static class PmcCorpseLootChecks
         Check(!PmcLootRules.TryPosition(null, containers, groundId, out _) &&
             !PmcLootRules.NearbyLoot(containers, Vector3.zero, null).Contains(groundId),
             "an empty ground container is no longer a search target");
-        var searching = (DollSingerEnemyBrain)System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(DollSingerEnemyBrain));
+        var searching = (DollSingerEnemyBrain)System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(EntityState<DollSingerEnemyBrain>));
         searching.Action = PmcAction.Scavenge; searching.Cache = groundId; searching.LootUntil = 50;
         var protectedIds = new HashSet<int>();
         if (PmcLootRules.SearchingCache(searching)) protectedIds.Add(searching.Cache);

@@ -6,7 +6,7 @@ using Unity.Entities;
 using Unity.MP_FPS;
 using Unity.MP_FPS.Client;
 using Unity.MP_FPS.DollSinger;
-using Unity.NetCode;
+using Unity.Netcode;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;

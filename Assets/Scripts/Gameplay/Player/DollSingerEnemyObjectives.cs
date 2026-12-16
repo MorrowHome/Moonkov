@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Unity.Entities;
-using Unity.NetCode;
+using Unity.Netcode;
 using Unity.Transforms;
 using UnityEngine;
 using UnityEngine.AI;
@@ -287,8 +287,8 @@ namespace Unity.MP_FPS {
         private RaidLootContainers PmcLootContainers() {
             if (!SystemAPI.HasSingleton<RaidLootWorld>()) return null;
             var entity = SystemAPI.GetSingletonEntity<RaidLootWorld>();
-            return EntityManager.HasComponent<RaidLootContainers>(entity)
-                ? EntityManager.GetComponentObject<RaidLootContainers>(entity)
+            return EntityManager.HasComponent<EntityState<RaidLootContainers>>(entity)
+                ? EntityManager.GetState<RaidLootContainers>(entity)
                 : null;
         }
 

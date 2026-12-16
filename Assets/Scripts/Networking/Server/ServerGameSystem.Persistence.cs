@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using Unity.Collections;
 using Unity.Entities;
-using Unity.NetCode;
+using Unity.Netcode;
 using UnityEngine;
 
 namespace Unity.MP_FPS {
@@ -10,9 +10,9 @@ namespace Unity.MP_FPS {
         private Entity m_PersistenceEntity;
 
         private RaidPersistenceContext Persistence(ref SystemState state) {
-            if (!state.EntityManager.HasComponent<RaidPersistenceContext>(m_PersistenceEntity)) {
+            if (!state.EntityManager.HasComponent<EntityState<RaidPersistenceContext>>(m_PersistenceEntity)) {
                 // 持久化由服务器自己的模式标记决定。竞技场临时装备不落盘，单人读本机、好友房读房主档，其他服务器调用账号服务。
-                var context = SystemAPI.ManagedAPI.HasSingleton<ArenaMatch>()
+                var context = SystemAPI.HasSingleton<EntityState<ArenaMatch>>()
                     ? RaidPersistenceContext.ForArena()
                     :
                     SystemAPI.HasSingleton<OfflineRaidMode>()
@@ -21,9 +21,9 @@ namespace Unity.MP_FPS {
                         : SystemAPI.HasSingleton<LanRaidMode>()
                             ? new RaidPersistenceContext(LanRoomClient.Server.Persistence)
                             : new RaidPersistenceContext();
-                state.EntityManager.AddComponentObject(m_PersistenceEntity, context);
+                state.EntityManager.AddState(m_PersistenceEntity, context);
             }
-            var persistence = state.EntityManager.GetComponentObject<RaidPersistenceContext>(m_PersistenceEntity);
+            var persistence = state.EntityManager.GetState<RaidPersistenceContext>(m_PersistenceEntity);
             persistence.SetClashSoloEnabled(ClashSoloRuntime.Enabled(state.EntityManager));
             return persistence;
         }
@@ -32,7 +32,7 @@ namespace Unity.MP_FPS {
             // 结束 World 时先清本局研究状态，再关闭档案上下文。仍在等待的结算会进入持久化自己的关闭任务。
             ResearchQuestRuntime.Clear(state.World);
             if (state.EntityManager.Exists(m_PersistenceEntity) &&
-                state.EntityManager.HasComponent<RaidPersistenceContext>(m_PersistenceEntity))
+                state.EntityManager.HasComponent<EntityState<RaidPersistenceContext>>(m_PersistenceEntity))
                 Persistence(ref state).Dispose();
         }
 
@@ -115,7 +115,7 @@ namespace Unity.MP_FPS {
                 }
                 // 官方实例记录已经正式入场的账号。原出战已结算后，不让同一账号拿这场资格再生一个角色。
                 if (OnlineInstanceServer.Managed && !state.EntityManager
-                        .GetComponentObject<OnlineRaidWorld>(SystemAPI.GetSingletonEntity<RaidLootWorld>())
+                        .GetState<OnlineRaidWorld>(SystemAPI.GetSingletonEntity<RaidLootWorld>())
                         .DeployedAccounts.Add(profile.PlayerId)) {
                     ecb.AddComponent(connection,
                         new NetworkStreamRequestDisconnect { Reason = NetworkStreamDisconnectReason.ConnectionClose });
@@ -287,7 +287,7 @@ namespace Unity.MP_FPS {
                     session.ValueRW.SaveState = RaidSaveState.Saved;
                     session.ValueRW.SnapshotTimer = 0;
                     context.Profiles[save.Connection] = profile;
-                    if (state.EntityManager.HasComponent<RaidInventoryState>(save.Connection) &&
+                    if (state.EntityManager.HasComponent<EntityState<RaidInventoryState>>(save.Connection) &&
                         !string.IsNullOrEmpty(profile.InventoryJson))
                         GetRaidInventory(ref state, save.Connection).MissionFirstsSaved =
                             RaidInventoryTransport.Decode(profile.InventoryJson).MissionFirsts;

@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Unity.Collections;
 using Unity.Entities;
-using Unity.NetCode;
+using Unity.Netcode;
 using Unity.MP_FPS.Inventory;
 
 namespace Unity.MP_FPS {
@@ -32,7 +32,7 @@ namespace Unity.MP_FPS {
         public int ExpectedVersion, Quantity;
     }
 
-    public sealed class ArenaMatch : IComponentData {
+    public sealed class ArenaMatch {
         public const int Version = 2, Capacity = 5, TargetScore = 30;
         public const float Duration = 600, RespawnSeconds = 3, LoadSeconds = 45;
 

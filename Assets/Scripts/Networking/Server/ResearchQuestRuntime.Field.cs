@@ -113,7 +113,7 @@ namespace Unity.MP_FPS {
             foreach (var entity in nearby) {
                 var position = (Vector3)manager.GetComponentData<LocalTransform>(entity).Position;
                 if ((position - anchor.Position).sqrMagnitude > range * range) continue;
-                var link = manager.GetComponentObject<GhostGameObjectLink>(entity);
+                var link = manager.GetComponentData<GhostGameObjectLink>(entity);
                 var alien = link.LinkedInstance ? link.LinkedInstance.GetComponent<ProceduralAlienEnemy>() : null;
                 if (alien && MissionAlarm.Audible(anchor.Position, alien.AimPoint, range))
                     alien.HearMissionAlarm($"moonrat-{m_RaidId}-{m_Player.Index}-{device}", anchor.Approach);

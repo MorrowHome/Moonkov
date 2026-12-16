@@ -3,7 +3,7 @@ using System;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
-using Unity.NetCode;
+using Unity.Netcode;
 using UnityEngine;
 
 namespace Unity.MP_FPS {
@@ -109,7 +109,7 @@ namespace Unity.MP_FPS {
                 HaloScanRenderer.Clear();
                 return;
             }
-            var link = EntityManager.GetComponentObject<GhostGameObjectLink>(owner);
+            var link = EntityManager.GetComponentData<GhostGameObjectLink>(owner);
             var camera =
                 link.LinkedInstance &&
                 link.LinkedInstance.TryGetComponent<DollSingerNetworkPresentation>(out var presentation)
@@ -125,7 +125,7 @@ namespace Unity.MP_FPS {
                 if (ghost.ValueRO.ghostId != contact.GhostId ||
                     ghost.ValueRO.spawnTick.SerializedData != contact.SpawnTick)
                     continue;
-                var link = EntityManager.GetComponentObject<GhostGameObjectLink>(entity);
+                var link = EntityManager.GetComponentData<GhostGameObjectLink>(entity);
                 if (link.LinkedInstance)
                     m_State.Outlines[contact.Index] = link.LinkedInstance.GetComponentsInChildren<Renderer>(false);
                 break;

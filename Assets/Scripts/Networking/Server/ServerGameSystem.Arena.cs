@@ -2,14 +2,14 @@
 using System.Linq;
 using Unity.Collections;
 using Unity.Entities;
-using Unity.NetCode;
+using Unity.Netcode;
 using Unity.Transforms;
 
 namespace Unity.MP_FPS {
     public partial struct ServerGameSystem {
         // 竞技场和经典爆破复用本机房主与临时库存，随后依具体玩法分支。正式远征档案不会参与这条流程。
         private void HandleArena(ref SystemState state, EntityCommandBuffer ecb) {
-            var match = SystemAPI.ManagedAPI.GetSingleton<ArenaMatch>();
+            var match = state.EntityManager.GetState<ArenaMatch>(SystemAPI.GetSingletonEntity<EntityState<ArenaMatch>>());
             var manager = state.EntityManager;
             var room = LanRoomClient.Server;
             double now = SystemAPI.Time.ElapsedTime;
@@ -134,7 +134,7 @@ namespace Unity.MP_FPS {
             if (send) match.NextSnapshot = now + .25;
             foreach (var connection in match.Players.Keys) {
                 if (!state.EntityManager.HasComponent<RaidSession>(connection)) continue;
-                if (state.EntityManager.HasComponent<RaidInventoryState>(connection)) {
+                if (state.EntityManager.HasComponent<EntityState<RaidInventoryState>>(connection)) {
                     if (classic != null && state.EntityManager.HasComponent<JoinedClient>(connection)) {
                         RefreshLootAccess(ref state, connection, SystemAPI.GetComponent<RaidSession>(connection),
                             classic);
@@ -180,7 +180,7 @@ namespace Unity.MP_FPS {
                 ecb.DestroyEntity(entity);
                 if (!match.Players.TryGetValue(connection, out var seat) ||
                     !manager.HasComponent<JoinedClient>(connection) ||
-                    !manager.HasComponent<RaidInventoryState>(connection))
+                    !manager.HasComponent<EntityState<RaidInventoryState>>(connection))
                     continue;
                 var inventory = GetRaidInventory(ref state, connection);
                 var intent = request.ValueRO;

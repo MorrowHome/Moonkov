@@ -1,6 +1,6 @@
 using System;
 using Unity.MP_FPS;
-using Unity.NetCode;
+using Unity.Netcode;
 using UnityEditor;
 using UnityEditor.AddressableAssets;
 using UnityEditor.SceneManagement;

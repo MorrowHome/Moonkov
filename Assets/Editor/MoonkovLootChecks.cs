@@ -5,8 +5,8 @@ using Unity.Collections;
 using Unity.MP_FPS;
 using Unity.MP_FPS.Client;
 using Unity.MP_FPS.Inventory;
-using Unity.NetCode;
-using Unity.Networking.Transport;
+using Unity.Netcode;
+
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;

@@ -5,7 +5,7 @@ using System.Threading;
 using Unity.Entities;
 using Unity.MP_FPS;
 using Unity.MP_FPS.Missions;
-using Unity.NetCode;
+using Unity.Netcode;
 using Unity.Transforms;
 using UnityEditor;
 using UnityEngine;

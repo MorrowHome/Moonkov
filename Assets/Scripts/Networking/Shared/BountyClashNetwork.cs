@@ -2,7 +2,7 @@
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
-using Unity.NetCode;
+using Unity.Netcode;
 
 namespace Unity.MP_FPS {
     // 这四个值是客户端申请与服务端实际玩法确认的共同编号。收到同玩法、同规则版本才能结束入场等待。
@@ -128,9 +128,9 @@ namespace Unity.MP_FPS {
         // 其他模式不受赏金范围影响。启用后从本 World 的比赛配置按水平坐标检查边界。
         public static bool InArena(EntityManager manager, float3 position) {
             if (!Enabled(manager)) return true;
-            using var query = manager.CreateEntityQuery(typeof(BountyClashWorld));
+            using var query = manager.CreateEntityQuery(typeof(EntityState<BountyClashWorld>));
             if (query.CalculateEntityCount() != 1) return false;
-            var match = manager.GetComponentObject<BountyClashWorld>(query.GetSingletonEntity()).Match;
+            var match = manager.GetState<BountyClashWorld>(query.GetSingletonEntity()).Match;
             return match != null &&
                    ClashPoint.HorizontalSquared(new ClashPoint(position.x, position.y, position.z),
                        match.Arena.Center) <= match.Arena.Radius * (double)match.Arena.Radius;

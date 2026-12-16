@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.MP_FPS.Inventory;
-using Unity.NetCode;
+using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -28,7 +28,7 @@ namespace Unity.MP_FPS {
                 ComponentType.ReadOnly<GhostOwnerIsLocal>(), ComponentType.ReadOnly<GhostOwner>(),
                 ComponentType.ReadOnly<GhostGameObjectLink>());
             m_Raid = GetEntityQuery(ComponentType.ReadOnly<RaidClientState>(),
-                ComponentType.ReadOnly<RaidInventoryClientState>());
+                ComponentType.ReadOnly<EntityState<RaidInventoryClientState>>());
         }
 
         protected override void OnStopRunning() { Clear(); }
@@ -41,7 +41,7 @@ namespace Unity.MP_FPS {
             }
             var raid = m_Raid.GetSingletonEntity();
             var snapshot = EntityManager.GetComponentData<RaidClientState>(raid).Snapshot;
-            var inventory = EntityManager.GetComponentObject<RaidInventoryClientState>(raid);
+            var inventory = EntityManager.GetState<RaidInventoryClientState>(raid);
             // 识别器效果依赖本局完整的服务器库存快照，菜单预览装备不会提前生效。
             if (snapshot.Sequence == 0 || snapshot.Phase != RaidPhase.Active || snapshot.DeployPending ||
                 inventory.Sequence == 0 || inventory.RaidId != snapshot.RaidId || inventory.Graph == null) {
@@ -71,7 +71,7 @@ namespace Unity.MP_FPS {
                 ReleaseTargets();
                 return;
             }
-            var link = EntityManager.GetComponentObject<GhostGameObjectLink>(owner);
+            var link = EntityManager.GetComponentData<GhostGameObjectLink>(owner);
             var camera =
                 link.LinkedInstance &&
                 link.LinkedInstance.TryGetComponent<DollSingerNetworkPresentation>(out var presentation)
@@ -94,7 +94,7 @@ namespace Unity.MP_FPS {
                 if (!companion &&
                     !(m_Equipped && TeamOutlineRules.Teammate(viewer, health.ValueRO, ownerId > 0, human)))
                     continue;
-                var other = EntityManager.GetComponentObject<GhostGameObjectLink>(entity).LinkedInstance;
+                var other = EntityManager.GetComponentData<GhostGameObjectLink>(entity).LinkedInstance;
                 if (!other || !other.gameObject.activeInHierarchy) continue;
                 // 没装备识别器时，同伴需要在近处、视线可达且没被烟挡住，才能保留提示。
                 if (!m_Equipped && !CompanionVisible(camera, other.transform)) continue;

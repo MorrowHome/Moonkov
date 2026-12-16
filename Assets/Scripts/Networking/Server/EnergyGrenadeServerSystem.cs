@@ -3,7 +3,8 @@ using System.Collections.Generic;
 using Gameplay.Leaderboard;
 using Unity.Entities;
 using Unity.MP_FPS.Inventory;
-using Unity.NetCode;
+using Unity.Netcode;
+using Unity.Netcode.NetcodeTime;
 using Unity.Transforms;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -54,13 +55,13 @@ namespace Unity.MP_FPS {
 
         protected override void OnCreate() {
             RequireForUpdate<NetworkTime>();
-            m_TacticalQuery = GetEntityQuery(typeof(TacticalServerWorld));
+            m_TacticalQuery = GetEntityQuery(typeof(EntityState<TacticalServerWorld>));
         }
 
         private TacticalServerWorld Tactical =>
             m_TacticalQuery.IsEmptyIgnoreFilter
                 ? null
-                : EntityManager.GetComponentObject<TacticalServerWorld>(m_TacticalQuery.GetSingletonEntity());
+                : EntityManager.GetState<TacticalServerWorld>(m_TacticalQuery.GetSingletonEntity());
 
         public static InventoryError CommitEquip(
             RaidInventoryState inventory,
@@ -137,11 +138,11 @@ namespace Unity.MP_FPS {
                          .Query<RefRO<RaidGrenadeThrowRpc>, RefRO<ReceiveRpcCommandRequest>>().WithEntityAccess()) {
                 var connection = received.ValueRO.SourceConnection;
                 var r = request.ValueRO;
-                if (EntityManager.HasComponent<RaidInventoryState>(connection) &&
+                if (EntityManager.HasComponent<EntityState<RaidInventoryState>>(connection) &&
                     EntityManager.HasComponent<RaidSession>(connection) &&
                     EntityManager.HasComponent<JoinedClient>(connection) &&
                     !EntityManager.HasComponent<NetworkStreamRequestDisconnect>(connection)) {
-                    var inventory = EntityManager.GetComponentObject<RaidInventoryState>(connection);
+                    var inventory = EntityManager.GetState<RaidInventoryState>(connection);
                     if (r.RequestId > inventory.RequestId) {
                         inventory.RequestId = r.RequestId;
                         inventory.Error = InventoryError.Inaccessible;
@@ -152,7 +153,7 @@ namespace Unity.MP_FPS {
                             EntityManager.HasComponent<GhostGameObjectLink>(player) &&
                             EntityManager.HasComponent<GhostOwner>(player)) {
                             var health = EntityManager.GetComponentData<PredictedPlayerGhost>(player);
-                            var root = EntityManager.GetComponentObject<GhostGameObjectLink>(player).LinkedInstance;
+                            var root = EntityManager.GetComponentData<GhostGameObjectLink>(player).LinkedInstance;
                             bool canAct = BountyClashRuntime.CanAct(EntityManager, player);
                             if (health.CurrentHealth > 0 && float.IsFinite(health.CurrentHealth) && canAct &&
                                 !health.ClashDarkSight && root)
@@ -422,9 +423,9 @@ namespace Unity.MP_FPS {
         // 服务端用实际爆炸位置、角色位置与遮挡结算伤害。客户端的爆炸画面只消费 Broadcast 的结果。
         private void Explode(Grenade grenade, uint tick) {
             // 一次爆炸对每个角色实体只算一次，包括异形、PMC 和投掷者。有多个碰撞体也不能多受伤。
-            foreach (var (health, link, entity) in SystemAPI.Query<RefRW<PredictedPlayerGhost>, GhostGameObjectLink>()
+            foreach (var (health, link, entity) in SystemAPI.Query<RefRW<PredictedPlayerGhost>, RefRO<GhostGameObjectLink>>()
                          .WithEntityAccess()) {
-                var root = link.LinkedInstance;
+                var root = link.ValueRO.LinkedInstance;
                 if (!root || root.gameObject.scene.GetPhysicsScene() != grenade.Scene ||
                     health.ValueRO.CurrentHealth <= 0)
                     continue;

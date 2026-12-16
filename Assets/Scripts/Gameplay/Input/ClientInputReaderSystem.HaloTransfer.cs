@@ -2,7 +2,7 @@
 using Unity.Entities;
 using Unity.Mathematics;
 using Unity.MP_FPS;
-using Unity.NetCode;
+using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 

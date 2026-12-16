@@ -43,7 +43,7 @@ namespace Unity.MP_FPS {
             int size,
             Entity leader,
             bool lanCoop = false) {
-            var brain = EntityManager.GetComponentObject<DollSingerEnemyBrain>(actor);
+            var brain = EntityManager.GetState<DollSingerEnemyBrain>(actor);
             brain.ExpeditionSquadId = squad;
             brain.SquadSlot = slot;
             brain.SquadSize = size;
@@ -63,11 +63,11 @@ namespace Unity.MP_FPS {
                          .Query<RefRO<ExpeditionSquadMember>, RefRO<LocalTransform>, RefRO<PredictedPlayerGhost>>()
                          .WithAll<Simulate>().WithEntityAccess()) {
                 if (health.ValueRO.CurrentHealth <= 0) continue;
-                var brain = EntityManager.HasComponent<DollSingerEnemyBrain>(entity)
-                    ? EntityManager.GetComponentObject<DollSingerEnemyBrain>(entity)
+                var brain = EntityManager.HasComponent<EntityState<DollSingerEnemyBrain>>(entity)
+                    ? EntityManager.GetState<DollSingerEnemyBrain>(entity)
                     : null;
                 var instance = EntityManager.HasComponent<GhostGameObjectLink>(entity)
-                    ? EntityManager.GetComponentObject<GhostGameObjectLink>(entity).LinkedInstance
+                    ? EntityManager.GetComponentData<GhostGameObjectLink>(entity).LinkedInstance
                     : null;
                 m_ExpeditionAgents.Add(new ExpeditionAgent {
                     Entity = entity, Membership = squad.ValueRO,

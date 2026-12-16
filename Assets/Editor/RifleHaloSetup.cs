@@ -26,7 +26,7 @@ public static class RifleHaloSetup
             importer.npotScale = TextureImporterNPOTScale.None; importer.wrapMode = TextureWrapMode.Clamp;
             var settings = new TextureImporterSettings(); importer.ReadTextureSettings(settings);
             settings.spriteAlignment = (int)SpriteAlignment.Center; settings.spriteMeshType = SpriteMeshType.Tight;
-            settings.spriteGenerateFallbackPhysicsShape = false; importer.SetTextureSettings(settings);
+            settings.spriteGenerateFallbackPhysicsOutline = false; importer.SetTextureSettings(settings);
             importer.SaveAndReimport();
         }
         string materialPath = Art + "RifleInk.mat";

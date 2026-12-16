@@ -59,7 +59,7 @@ namespace Unity.MP_FPS {
 
     // 每个服务器 World 保有一份注册表。导航系统生成请求的角色，ServerGameSystem
     // 才负责结算，终局死亡仅掉一次尸体包，并清理角色与输入实体。
-    public sealed class ClashBotRegistry : IComponentData {
+    public sealed class ClashBotRegistry {
         public int Epoch { get; internal set; }
         public bool NavigationReady { get; private set; }
         public string NavigationFailure { get; private set; }
@@ -123,9 +123,9 @@ namespace Unity.MP_FPS {
         public static bool TryGetRegistry(EntityManager manager, out ClashBotRegistry registry) {
             registry = null;
             if (!Enabled(manager)) return false;
-            using var query = manager.CreateEntityQuery(typeof(ClashBotRegistry));
+            using var query = manager.CreateEntityQuery(typeof(EntityState<ClashBotRegistry>));
             if (query.CalculateEntityCount() != 1) return false;
-            registry = manager.GetComponentObject<ClashBotRegistry>(query.GetSingletonEntity());
+            registry = manager.GetState<ClashBotRegistry>(query.GetSingletonEntity());
             return true;
         }
     }

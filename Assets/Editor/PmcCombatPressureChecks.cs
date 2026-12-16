@@ -14,7 +14,7 @@ public static class PmcCombatPressureChecks
         RaidHealth.Damage(ref health, BodyPart.LeftArm, 20, 1);
         // The pressure rule needs only scalar state. Avoid constructing a native
         // NavMeshPath when this check runs outside the Unity editor.
-        var brain = (DollSingerEnemyBrain)System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(DollSingerEnemyBrain));
+        var brain = (DollSingerEnemyBrain)System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(EntityState<DollSingerEnemyBrain>));
         brain.LastHealth = health.CurrentHealth; brain.LastDamage = -100;
         brain.NextDecision = 100; brain.BleedOnlyDamage = true;
         float before = health.CurrentHealth;
@@ -57,7 +57,7 @@ public static class PmcCombatPressureChecks
         PmcCombatPressure.Update(brain, health, 17, 0);
         Check(brain.LastDamage == 17 && brain.NextDecision == 0, "other external injury keeps its existing response");
 
-        var statusBrain = (DollSingerEnemyBrain)System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(DollSingerEnemyBrain));
+        var statusBrain = (DollSingerEnemyBrain)System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(EntityState<DollSingerEnemyBrain>));
         var statusHealth = new PredictedPlayerGhost(); RaidHealth.Initialize(ref statusHealth);
         statusHealth.ShieldEquipped = true; statusHealth.ShieldCharge = 100;
         statusBrain.SelfStatus = new TacticalServerWorld.Status { Fire = 30, Bleed = 30 };

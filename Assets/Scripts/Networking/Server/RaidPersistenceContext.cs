@@ -15,7 +15,7 @@ using Unity.MP_FPS.Campaign;
 
 namespace Unity.MP_FPS {
     // 由服务端 World 管理。后台任务只处理数据，ECS 留在主线程访问。
-    public sealed partial class RaidPersistenceContext : IComponentData, IDisposable {
+    public sealed partial class RaidPersistenceContext : IDisposable {
         [Serializable]
         private sealed class Config {
             public string BackendUrl;

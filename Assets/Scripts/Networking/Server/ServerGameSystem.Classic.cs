@@ -3,7 +3,7 @@ using System;
 using System.Linq;
 using Unity.Collections;
 using Unity.Entities;
-using Unity.NetCode;
+using Unity.Netcode;
 using Unity.Transforms;
 using UnityEngine;
 using Unity.MP_FPS.Inventory;
@@ -77,7 +77,7 @@ namespace Unity.MP_FPS {
                     if (live) {
                         rules.DropBomb(bot.Id, bot.LastPosition);
                         if (MarkClassicDeath(manager, match, bot.Actor)) {
-                            var brain = manager.GetComponentObject<DollSingerEnemyBrain>(bot.Actor);
+                            var brain = manager.GetState<DollSingerEnemyBrain>(bot.Actor);
                             var health = manager.GetComponentData<PredictedPlayerGhost>(bot.Actor);
                             EnergyShieldEquipment.Flush(ref health, brain.Inventory);
                             StoreDeathLoot(LootContainers(ref state), brain.Inventory,

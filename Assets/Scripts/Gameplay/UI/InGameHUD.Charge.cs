@@ -38,13 +38,13 @@ namespace Unity.MP_FPS {
             // 只有装备有光环的角色才需要库存查询，用当前客户端 World 建一次，换局后要释放并重建。
             if (!m_ChargeQueryCreated) {
                 m_ChargeInventoryQuery =
-                    m_EntityManager.CreateEntityQuery(typeof(RaidClientState), typeof(RaidInventoryClientState));
+                    m_EntityManager.CreateEntityQuery(typeof(RaidClientState), typeof(EntityState<RaidInventoryClientState>));
                 m_ChargeQueryCreated = true;
             }
             if (!m_ChargeInventoryQuery.IsEmptyIgnoreFilter) {
                 var snapshot = m_ChargeInventoryQuery.GetSingleton<RaidClientState>().Snapshot;
                 var inventory =
-                    m_EntityManager.GetComponentObject<RaidInventoryClientState>(m_ChargeInventoryQuery
+                    m_EntityManager.GetState<RaidInventoryClientState>(m_ChargeInventoryQuery
                         .GetSingletonEntity());
                 // 只有本局有效战斗阶段的库存可用来算电池剩余。旧图与新局快照错位时先记未知。
                 if (snapshot.Phase == RaidPhase.Active && inventory.RaidId == snapshot.RaidId) graph = inventory.Graph;

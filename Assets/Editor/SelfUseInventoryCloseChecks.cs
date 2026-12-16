@@ -63,8 +63,8 @@ public static class SelfUseInventoryCloseChecks
         using var world=new Unity.Entities.World("Inventory repeated interruption fixture");
         var entity=world.EntityManager.CreateEntity();
         var inventory=new RaidInventoryClientState {Graph=InventoryGraph.Create(false),RaidId=7,Error=InventoryError.Inaccessible,ActionFeedback="使用中断：受到攻击。 未消耗物品。"};
-        world.EntityManager.AddComponentObject(entity,inventory);
-        var query=world.EntityManager.CreateEntityQuery(typeof(RaidInventoryClientState));
+        world.EntityManager.AddState(entity,inventory);
+        var query=world.EntityManager.CreateEntityQuery(typeof(EntityState<RaidInventoryClientState>));
         var root=new UnityEngine.UIElements.VisualElement();
         using var view=new Unity.MP_FPS.Client.ContainerInventoryView(root,false,_=>{});
         var healthView=new Unity.MP_FPS.Client.RaidHealthView(root,_=>{});

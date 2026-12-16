@@ -2,7 +2,7 @@
 using Newtonsoft.Json;
 using System.Collections.Generic;
 using Unity.Collections;
-using Unity.NetCode;
+using Unity.Netcode;
 using Unity.MP_FPS.Inventory;
 
 namespace Unity.MP_FPS {

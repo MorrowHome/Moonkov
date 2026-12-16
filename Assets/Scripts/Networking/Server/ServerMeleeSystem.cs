@@ -6,7 +6,8 @@ using Unity.Entities;
 using Unity.Mathematics;
 using Unity.MP_FPS.DollSinger;
 using Unity.MP_FPS.Inventory;
-using Unity.NetCode;
+using Unity.Netcode;
+using Unity.Netcode.NetcodeTime;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -78,7 +79,7 @@ namespace Unity.MP_FPS {
         protected override void OnCreate() {
             m_TimeQuery = GetEntityQuery(ComponentType.ReadOnly<NetworkTime>());
             m_ClientsQuery = GetEntityQuery(ComponentType.ReadOnly<ClientsMap>());
-            m_TacticalQuery = GetEntityQuery(ComponentType.ReadOnly<TacticalServerWorld>());
+            m_TacticalQuery = GetEntityQuery(ComponentType.ReadOnly<EntityState<TacticalServerWorld>>());
             RequireForUpdate(m_TimeQuery);
         }
 
@@ -103,7 +104,7 @@ namespace Unity.MP_FPS {
             if (!EntityManager.Exists(player) || !EntityManager.HasComponent<PredictedPlayerGhost>(player) ||
                 !EntityManager.HasComponent<GhostGameObjectLink>(player))
                 return false;
-            var root = EntityManager.GetComponentObject<GhostGameObjectLink>(player).LinkedInstance;
+            var root = EntityManager.GetComponentData<GhostGameObjectLink>(player).LinkedInstance;
             if (!root || !root.TryGetComponent<PlayerGhost>(out var view)) return false;
             context.Player = player;
             context.View = view;
@@ -114,8 +115,8 @@ namespace Unity.MP_FPS {
             context.CanAct = context.Health.CurrentHealth > 0 && BountyClashDamage.CanAct(EntityManager, player) &&
                              !context.Health.ClashDarkSight;
             // 真人从服务端连接获取手部、背包和会话；NPC 直接读自己的脑组件。规则与命中使用相同结构。
-            if (EntityManager.HasComponent<DollSingerEnemyBrain>(player)) {
-                context.Graph = EntityManager.GetComponentObject<DollSingerEnemyBrain>(player).Inventory;
+            if (EntityManager.HasComponent<EntityState<DollSingerEnemyBrain>>(player)) {
+                context.Graph = EntityManager.GetState<DollSingerEnemyBrain>(player).Inventory;
             } else {
                 if (!EntityManager.HasComponent<GhostOwner>(player) || m_ClientsQuery.CalculateEntityCount() != 1)
                     return false;
@@ -127,10 +128,10 @@ namespace Unity.MP_FPS {
                     !EntityManager.HasComponent<JoinedClient>(context.Connection) ||
                     EntityManager.GetComponentData<JoinedClient>(context.Connection).PlayerEntity != player ||
                     !EntityManager.HasComponent<RaidSession>(context.Connection) ||
-                    !EntityManager.HasComponent<RaidInventoryState>(context.Connection))
+                    !EntityManager.HasComponent<EntityState<RaidInventoryState>>(context.Connection))
                     return false;
                 var session = EntityManager.GetComponentData<RaidSession>(context.Connection);
-                var inventory = EntityManager.GetComponentObject<RaidInventoryState>(context.Connection);
+                var inventory = EntityManager.GetState<RaidInventoryState>(context.Connection);
                 context.Graph = inventory.Graph;
                 context.RaidId = session.RaidId;
                 context.Pending = inventory.ActionPending;
@@ -161,7 +162,7 @@ namespace Unity.MP_FPS {
 
         private bool Stimulated(Entity player) {
             if (m_TacticalQuery.CalculateEntityCount() != 1) return false;
-            var tactical = EntityManager.GetComponentObject<TacticalServerWorld>(m_TacticalQuery.GetSingletonEntity());
+            var tactical = EntityManager.GetState<TacticalServerWorld>(m_TacticalQuery.GetSingletonEntity());
             return tactical.Statuses.TryGetValue(player, out var status) && status.Stamina > World.Time.ElapsedTime;
         }
 

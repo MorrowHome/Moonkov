@@ -6,7 +6,7 @@ using Unity.Entities;
 using Unity.Mathematics;
 using Unity.MP_FPS;
 using Unity.MP_FPS.Inventory;
-using Unity.NetCode;
+using Unity.Netcode;
 using Unity.Transforms;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -41,7 +41,7 @@ public static class PmcLootRefillAuthorityChecks
             var update = (Refill)typeof(ServerGameSystem).GetMethod("RefreshLootContainers", BindingFlags.Instance | BindingFlags.NonPublic)
                 .CreateDelegate(typeof(Refill));
             using var lootQuery = manager.CreateEntityQuery(typeof(RaidLootWorld));
-            var loot = manager.GetComponentObject<RaidLootContainers>(lootQuery.GetSingletonEntity());
+            var loot = manager.GetState<RaidLootContainers>(lootQuery.GetSingletonEntity());
             loot.Initialize(1, _ => RaidLootProfile.Industrial, map);
             var cache = loot.Containers[0];
             cache.Items.RemoveAll(item => InventoryCatalog.Get(item.Code).Kind != ItemKind.Root);
@@ -58,7 +58,7 @@ public static class PmcLootRefillAuthorityChecks
             var npc = manager.CreateEntity(typeof(DollSingerEnemy), typeof(Simulate), typeof(PredictedPlayerGhost));
             manager.SetComponentData(npc, health);
             var brain = new DollSingerEnemyBrain { Action = PmcAction.Scavenge, Cache = 0, LootUntil = 5 };
-            manager.AddComponentObject(npc, brain);
+            manager.AddState(npc, brain);
             void Tick(double now)
             {
                 world.SetTime(new TimeData(now, 1));

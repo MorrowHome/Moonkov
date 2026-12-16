@@ -2,7 +2,7 @@ using System;
 using System.Linq;
 using Unity.Collections;
 using Unity.Entities;
-using Unity.NetCode;
+using Unity.Netcode;
 using UnityEditor;
 using UnityEngine;
 using Unity.MP_FPS;

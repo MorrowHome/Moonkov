@@ -8,7 +8,7 @@ namespace Unity.MP_FPS {
         private void UpdateInventoryProtection(ref SystemState state, Entity connection, bool synchronize = false) {
             // 服务端先按连接找当前角色与背包。入场还在加载、角色已经销毁或没有局内档时直接跳过。
             if (!SystemAPI.Exists(connection) || !SystemAPI.HasComponent<JoinedClient>(connection) ||
-                !state.EntityManager.HasComponent<RaidInventoryState>(connection))
+                !state.EntityManager.HasComponent<EntityState<RaidInventoryState>>(connection))
                 return;
             var player = SystemAPI.GetComponent<JoinedClient>(connection).PlayerEntity;
             if (!SystemAPI.Exists(player) || !SystemAPI.HasComponent<PredictedPlayerGhost>(player)) return;

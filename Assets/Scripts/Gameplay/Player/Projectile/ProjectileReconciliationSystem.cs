@@ -2,7 +2,8 @@
 // 匹配时把服务器实体链到已有 GameObject。等不到确认的临时预测对象会尽快清掉。
 using System;
 using Unity.Entities;
-using Unity.NetCode;
+using Unity.Netcode;
+using Unity.Netcode.NetcodeTime;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -70,7 +71,7 @@ namespace Unity.MP_FPS {
             // 现在给刚写入链接的实体执行 LinkGhost。
             foreach (var (needsLinking, entity) in SystemAPI.Query<RefRO<NeedsLinking>>().WithAll<GhostGameObjectLink>()
                          .WithEntityAccess()) {
-                var link = SystemAPI.ManagedAPI.GetComponent<GhostGameObjectLink>(entity);
+                var link = EntityManager.GetComponentData<GhostGameObjectLink>(entity);
                 if (link.LinkedInstance != null && link.LinkedInstance.gameObject != null) // 确认链接指向的实例仍然有效。
                 {
                     // 需要时先激活现有 GameObject。

@@ -814,7 +814,7 @@ public static class DollSingerHumanlikeChecks
             var capsule = target.AddComponent<CapsuleCollider>(); capsule.height = 1.8f; capsule.radius = .3f; capsule.center = Vector3.up * .9f;
             var linked = target.AddComponent<GhostGameObject>();
             var entity = world.EntityManager.CreateEntity();
-            world.EntityManager.AddComponentObject(entity, new GhostGameObjectLink { LinkedInstance = linked });
+            world.EntityManager.AddComponentData(entity, new GhostGameObjectLink { LinkedInstance = linked });
             var actor = source.AddComponent<PlayerGhost>();
             var self = world.EntityManager.CreateEntity();
             var tactical = new TacticalServerWorld();

@@ -4,7 +4,7 @@ using Unity.Collections;
 using Unity.Entities;
 using Unity.MP_FPS.DollSinger;
 using Unity.MP_FPS.Inventory;
-using Unity.NetCode;
+using Unity.Netcode;
 
 namespace Unity.MP_FPS {
     /// <summary>同步服务端动作状态，供移动和动画使用。表现层无权完成动作或消耗物品。</summary>
@@ -17,11 +17,11 @@ namespace Unity.MP_FPS {
         private readonly Dictionary<Entity, TacticalServerWorld.Use> tacticalUses = new();
 
         protected override void OnCreate() {
-            connections = GetEntityQuery(typeof(RaidInventoryState), typeof(JoinedClient));
+            connections = GetEntityQuery(typeof(EntityState<RaidInventoryState>), typeof(JoinedClient));
             players = GetEntityQuery(typeof(PredictedPlayerGhost));
-            tactical = GetEntityQuery(typeof(TacticalServerWorld));
-            loot = GetEntityQuery(typeof(RaidLootContainers));
-            missions = GetEntityQuery(typeof(RaidMissionWorld));
+            tactical = GetEntityQuery(typeof(EntityState<TacticalServerWorld>));
+            loot = GetEntityQuery(typeof(EntityState<RaidLootContainers>));
+            missions = GetEntityQuery(typeof(EntityState<RaidMissionWorld>));
         }
 
         protected override void OnUpdate() {
@@ -29,7 +29,7 @@ namespace Unity.MP_FPS {
             timedActors.Clear();
             var missionWorld = missions.IsEmptyIgnoreFilter
                 ? null
-                : EntityManager.GetComponentObject<RaidMissionWorld>(missions.GetSingletonEntity());
+                : EntityManager.GetState<RaidMissionWorld>(missions.GetSingletonEntity());
             using (var entities = connections.ToEntityArray(Allocator.Temp)) {
                 // 将连接上的库存动作按玩家实体整理一次，后面就可直接按角色查询，而不用为每个人重新遍历连接。
                 foreach (var entity in entities) {
@@ -38,7 +38,7 @@ namespace Unity.MP_FPS {
                          EntityManager.GetComponentData<RaidSession>(entity).Phase != RaidPhase.Active))
                         continue;
                     var player = EntityManager.GetComponentData<JoinedClient>(entity).PlayerEntity;
-                    var inventory = EntityManager.GetComponentObject<RaidInventoryState>(entity);
+                    var inventory = EntityManager.GetState<RaidInventoryState>(entity);
                     inventories[player] = inventory;
                     if (inventory.MedicalItemId != null || inventory.DissectingLootId >= 0 ||
                         inventory.TacticalPending ||
@@ -49,14 +49,14 @@ namespace Unity.MP_FPS {
             }
             var world = tactical.IsEmptyIgnoreFilter
                 ? null
-                : EntityManager.GetComponentObject<TacticalServerWorld>(tactical.GetSingletonEntity());
+                : EntityManager.GetState<TacticalServerWorld>(tactical.GetSingletonEntity());
             tacticalUses.Clear();
             if (world != null)
                 foreach (var use in world.Uses.Values)
                     tacticalUses[use.Player] = use;
             var caches = loot.IsEmptyIgnoreFilter
                 ? null
-                : EntityManager.GetComponentObject<RaidLootContainers>(loot.GetSingletonEntity());
+                : EntityManager.GetState<RaidLootContainers>(loot.GetSingletonEntity());
             double now = SystemAPI.Time.ElapsedTime;
             using var actors = players.ToEntityArray(Allocator.Temp);
             foreach (var actor in actors) {
@@ -94,8 +94,8 @@ namespace Unity.MP_FPS {
                     }
                 }
                 // NPC 自己管理物品和读条。转成和玩家同样的 HandAction 后，远端表现可共用一套动画。
-                if (alive && EntityManager.HasComponent<DollSingerEnemyBrain>(actor)) {
-                    var brain = EntityManager.GetComponentObject<DollSingerEnemyBrain>(actor);
+                if (alive && EntityManager.HasComponent<EntityState<DollSingerEnemyBrain>>(actor)) {
+                    var brain = EntityManager.GetState<DollSingerEnemyBrain>(actor);
                     if (brain.NutritionUntil > now) {
                         code = brain.Inventory.Find(brain.NutritionItemId)?.Code;
                         action = Kind(code, true);

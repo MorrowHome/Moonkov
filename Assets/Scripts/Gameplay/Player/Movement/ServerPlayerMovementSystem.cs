@@ -4,14 +4,16 @@ using Gameplay.Leaderboard;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
-using Unity.NetCode;
+using Unity.Netcode;
+using Unity.Netcode.NetcodeTime;
 using Unity.Transforms;
 using UnityEngine;
 using System.Runtime.CompilerServices;
 
 namespace Unity.MP_FPS {
-    public class PlayerControllerLink : IComponentData {
-        public FirstPersonController Controller;
+    public struct PlayerControllerLink : IComponentData {
+        private UnityObjectRef<FirstPersonController> reference;
+        public FirstPersonController Controller { get => reference.Value; set => reference = value; }
     }
 
     internal struct ProjectileSpawnData {
@@ -80,23 +82,23 @@ namespace Unity.MP_FPS {
 
         // 机器人自己的库存挂在脑组件，真人的库存挂在网络连接。二者最终都把库存交给同一套武器和负重规则。
         private Inventory.InventoryGraph WeaponInventory(Entity player) {
-            if (EntityManager.HasComponent<DollSingerEnemyBrain>(player))
-                return EntityManager.GetComponentObject<DollSingerEnemyBrain>(player).Inventory;
+            if (EntityManager.HasComponent<EntityState<DollSingerEnemyBrain>>(player))
+                return EntityManager.GetState<DollSingerEnemyBrain>(player).Inventory;
             if (!ghostOwnerLookup.HasComponent(player) || !SystemAPI.TryGetSingletonBuffer<ClientsMap>(out var clients))
                 return null;
             int owner = ghostOwnerLookup[player].NetworkId;
             if (owner <= 0 || owner >= clients.Length) return null;
             var connection = clients[owner].ConnectionEntity;
-            return EntityManager.Exists(connection) && EntityManager.HasComponent<RaidInventoryState>(connection)
-                ? EntityManager.GetComponentObject<RaidInventoryState>(connection).Graph
+            return EntityManager.Exists(connection) && EntityManager.HasComponent<EntityState<RaidInventoryState>>(connection)
+                ? EntityManager.GetState<RaidInventoryState>(connection).Graph
                 : null;
         }
 
         private bool TryRechargeHalo(Entity player, ref PredictedPlayerGhost state, WeaponData weapon) {
             if (!DollSingerWeapons.IsHalo(state.EquippedWeaponID)) return false;
-            if (EntityManager.HasComponent<DollSingerEnemyBrain>(player))
+            if (EntityManager.HasComponent<EntityState<DollSingerEnemyBrain>>(player))
                 return HaloEnergyInventory.RechargeFirst(ref state,
-                    EntityManager.GetComponentObject<DollSingerEnemyBrain>(player).Inventory, weapon);
+                    EntityManager.GetState<DollSingerEnemyBrain>(player).Inventory, weapon);
             if (!ghostOwnerLookup.HasComponent(player) || !SystemAPI.TryGetSingletonBuffer<ClientsMap>(out var clients))
                 return false;
             int owner = ghostOwnerLookup[player].NetworkId;
@@ -104,12 +106,12 @@ namespace Unity.MP_FPS {
             var connection = clients[owner].ConnectionEntity;
             if (!EntityManager.Exists(connection) || !EntityManager.HasComponent<RaidSession>(connection) ||
                 !EntityManager.HasComponent<JoinedClient>(connection) ||
-                !EntityManager.HasComponent<RaidInventoryState>(connection) ||
+                !EntityManager.HasComponent<EntityState<RaidInventoryState>>(connection) ||
                 EntityManager.HasComponent<NetworkStreamRequestDisconnect>(connection) ||
                 EntityManager.GetComponentData<JoinedClient>(connection).PlayerEntity != player)
                 return false;
             var session = EntityManager.GetComponentData<RaidSession>(connection);
-            var inventory = EntityManager.GetComponentObject<RaidInventoryState>(connection);
+            var inventory = EntityManager.GetState<RaidInventoryState>(connection);
             // 充能要属于当前战局，不能插进进行中的库存操作。扣电池成功后再让库存重发，并保留这次的预留量给计时。
             if (session.Phase != RaidPhase.Active || inventory.RaidId != session.RaidId || inventory.ActionPending ||
                 !HaloEnergyInventory.RechargeFirst(ref state, inventory.Graph, weapon))
@@ -138,7 +140,7 @@ namespace Unity.MP_FPS {
             m_ProcessedClientInputCommands.Dispose();
             var query = GetEntityQuery(typeof(PlayerControllerLink));
             foreach (var entity in query.ToEntityArray(Allocator.Temp)) {
-                var controllerLink = SystemAPI.ManagedAPI.GetComponent<PlayerControllerLink>(entity);
+                var controllerLink = EntityManager.GetComponentData<PlayerControllerLink>(entity);
                 controllerLink.Controller = null;
                 EntityManager.SetComponentData(entity, controllerLink);
             }
@@ -156,7 +158,7 @@ namespace Unity.MP_FPS {
             foreach (var (predictedPlayer, localTransform, entity) in SystemAPI
                          .Query<RefRW<PredictedPlayerGhost>, RefRO<LocalTransform>>().WithEntityAccess()
                          .WithAll<PlayerInputComponent, GhostGameObjectLink>().WithNone<PlayerControllerLink>()) {
-                var gameObjectLink = SystemAPI.ManagedAPI.GetComponent<GhostGameObjectLink>(entity);
+                var gameObjectLink = EntityManager.GetComponentData<GhostGameObjectLink>(entity);
                 if (gameObjectLink.LinkedInstance != null)
                     if (gameObjectLink.LinkedInstance.TryGetComponent<FirstPersonController>(out var controller)) {
                         ecb.AddComponent(entity, new PlayerControllerLink { Controller = controller });
@@ -181,7 +183,7 @@ namespace Unity.MP_FPS {
                 // 第一次收到这个玩家输入时，从查到的指令起步。已有上次处理记录才从上次编号追赶。
                 if (predictedClient.ValueRO.LastProcessedServerTick == 0) {
                     // 首次运行时先从当前找到的最新数据起步。
-                    if (buffer.GetDataAtTick(new NetworkTick(serverTick), out var commandInput)) {
+                    if (CommandDataUtility.GetDataAtTick(buffer, new NetworkTick(serverTick), out var commandInput)) {
                         var input = commandInput;
                         commands.Add(input);
                         predictedClient.ValueRW.LastProcessedServerTick = commandInput.Tick.TickIndexForValidTick;
@@ -196,7 +198,7 @@ namespace Unity.MP_FPS {
                     // 逐个查询这期间的输入拍。
                     // 从上次处理的输入拍追到本拍。中间缺包时用当前能找到的指令近似补齐，客户端预测可能因此需要校正。
                     for (uint tick = predictedClient.ValueRO.LastProcessedServerTick + 1; tick <= serverTick; tick++)
-                        if (buffer.GetDataAtTick(new NetworkTick(tick), out var commandInput) &&
+                        if (CommandDataUtility.GetDataAtTick(buffer, new NetworkTick(tick), out var commandInput) &&
                             commandInput.Tick.TickIndexForValidTick !=
                             predictedClient.ValueRO.LastProcessedServerTick) {
                             var input = commandInput;
@@ -302,7 +304,7 @@ namespace Unity.MP_FPS {
             foreach (var (predictedPlayer, inputLookup, entity) in SystemAPI
                          .Query<RefRW<PredictedPlayerGhost>, RefRO<PlayerClientCommandInputLookup>>().WithEntityAccess()
                          .WithAll<Simulate, GhostGameObjectLink>()) {
-                var ghostLink = SystemAPI.ManagedAPI.GetComponent<GhostGameObjectLink>(entity);
+                var ghostLink = EntityManager.GetComponentData<GhostGameObjectLink>(entity);
                 var playerGhost = ghostLink.LinkedInstance.GetComponent<PlayerGhost>();
                 if (inputLookup.ValueRO.ClientCommandInputEntity == Entity.Null ||
                     !predictedClientInputComponentLookup.HasComponent(inputLookup.ValueRO.ClientCommandInputEntity))
@@ -508,7 +510,7 @@ namespace Unity.MP_FPS {
                                 ref predictedPlayer.ValueRW.AccumulatedMovement,
                                 RaidHealth.RestrictInput(predictedPlayer.ValueRO, input),
                                 RaidHealth.Movement(predictedPlayer.ValueRO, controllerConsts.ValueRO.ControllerConsts),
-                                movementDt, SystemAPI.ManagedAPI.GetComponent<PlayerControllerLink>(entity).Controller,
+                                movementDt, EntityManager.GetComponentData<PlayerControllerLink>(entity).Controller,
                                 predictedPlayer.ValueRO.MeleeWeapon != 0 && predictedPlayer.ValueRO.CurrentHealth > 0 &&
                                 !predictedPlayer.ValueRO.ClashDarkSight);
                     }
@@ -528,7 +530,7 @@ namespace Unity.MP_FPS {
                              RefRO<PredictedPlayerControllerConsts>>()
                          .WithAll<Simulate, PlayerControllerLink, GhostGameObjectLink>()
                          .WithNone<GhostGameObjectDeferredActivation>().WithEntityAccess()) {
-                var controllerLink = SystemAPI.ManagedAPI.GetComponent<PlayerControllerLink>(entity);
+                var controllerLink = EntityManager.GetComponentData<PlayerControllerLink>(entity);
                 if (math.lengthsq(predictedPlayer.ValueRO.AccumulatedMovement) > 0f ||
                     controllerLink.Controller.NeedsLiftCarry(predictedPlayer.ValueRO.ControllerState)) {
                     // 落地和伤腿冲刺的后果放在真实碰撞移动后结算。移动请求被墙挡住时，不按原本想走的距离扣状态。

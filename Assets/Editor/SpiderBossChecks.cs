@@ -5,7 +5,7 @@ using Unity.Entities;
 using Unity.MP_FPS;
 using Unity.MP_FPS.Inventory;
 using Unity.MP_FPS.SpiderLab;
-using Unity.NetCode;
+using Unity.Netcode;
 using Unity.Transforms;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -243,7 +243,7 @@ public static partial class AlienEnemyChecks
             Require(displays == 2 && sawPhaseTwo, "Expected one introduction and one half-health display.");
             Require(ProjectileDamage(world, holder.transform, actor), "Spider cannot be shot.");
             var lootEntity = manager.CreateEntity(typeof(RaidLootWorld)); var loot = new RaidLootContainers(); loot.Initialize(1);
-            manager.AddComponentObject(lootEntity, loot);
+            manager.AddState(lootEntity, loot);
             SetHealth(manager, actor.GhostGameObject.LinkedEntity, 0); Step(actor, 2);
             Require(loot.DeathBags.Count == 1, "Spider boss reward did not drop exactly once.");
             foreach (var bag in loot.DeathBags)

@@ -5,7 +5,8 @@ using System.Collections.Generic;
 using Unity.Entities;
 using Unity.Collections;
 using Unity.Mathematics;
-using Unity.NetCode;
+using Unity.Netcode;
+using Unity.Netcode.NetcodeTime;
 using Unity.Transforms;
 using Unity.MP_FPS.Inventory;
 using Unity.MP_FPS.Missions;
@@ -29,15 +30,15 @@ namespace Unity.MP_FPS {
         }
 #endif
         private TacticalServerWorld TacticalWorld(ref SystemState state) {
-            if (!state.EntityManager.HasComponent<TacticalServerWorld>(m_PersistenceEntity))
-                state.EntityManager.AddComponentObject(m_PersistenceEntity, new TacticalServerWorld());
-            return state.EntityManager.GetComponentObject<TacticalServerWorld>(m_PersistenceEntity);
+            if (!state.EntityManager.HasComponent<EntityState<TacticalServerWorld>>(m_PersistenceEntity))
+                state.EntityManager.AddState(m_PersistenceEntity, new TacticalServerWorld());
+            return state.EntityManager.GetState<TacticalServerWorld>(m_PersistenceEntity);
         }
 
         private void ClearTacticalItems(ref SystemState state, EntityCommandBuffer ecb) {
             var world = TacticalWorld(ref state);
             foreach (var pair in world.Uses)
-                if (state.EntityManager.HasComponent<RaidInventoryState>(pair.Key)) {
+                if (state.EntityManager.HasComponent<EntityState<RaidInventoryState>>(pair.Key)) {
                     var inventory = GetRaidInventory(ref state, pair.Key);
                     inventory.TacticalPending = false;
                     inventory.LastSentVersion = -1;
@@ -77,7 +78,7 @@ namespace Unity.MP_FPS {
                          .WithEntityAccess()) {
                 var connection = received.ValueRO.SourceConnection;
                 var r = request.ValueRO;
-                if (state.EntityManager.HasComponent<RaidInventoryState>(connection) &&
+                if (state.EntityManager.HasComponent<EntityState<RaidInventoryState>>(connection) &&
                     SystemAPI.HasComponent<RaidSession>(connection)) {
                     var inventory = GetRaidInventory(ref state, connection);
                     // 与局内拖格共用编号。旧请求不会覆盖最近一次操作，当前 RaidId 不符也不会建立新读条。
@@ -109,7 +110,7 @@ namespace Unity.MP_FPS {
             foreach (var pair in world.Uses) world.Scratch.Add(pair.Key);
             foreach (var connection in world.Scratch) {
                 var use = world.Uses[connection];
-                if (!state.EntityManager.HasComponent<RaidInventoryState>(connection)) {
+                if (!state.EntityManager.HasComponent<EntityState<RaidInventoryState>>(connection)) {
                     world.Uses.Remove(connection);
                     continue;
                 }
@@ -142,11 +143,11 @@ namespace Unity.MP_FPS {
                 inventory.LastSentVersion = -1;
             }
             world.Victims.Clear();
-            foreach (var (health, link, entity) in SystemAPI.Query<RefRO<PredictedPlayerGhost>, GhostGameObjectLink>()
+            foreach (var (health, link, entity) in SystemAPI.Query<RefRO<PredictedPlayerGhost>, RefRO<GhostGameObjectLink>>()
                          .WithEntityAccess())
                 if (health.ValueRO.CurrentHealth > 0 &&
                     (!health.ValueRO.ClashEnabled || health.ValueRO.ClashLife == ClashLife.Alive) &&
-                    link.LinkedInstance)
+                    link.ValueRO.LinkedInstance)
                     world.Victims.Add(entity);
             world.Scratch.Clear();
             foreach (var pair in world.Feedbacks)
@@ -209,7 +210,7 @@ namespace Unity.MP_FPS {
                 world.NextOwnerSnapshot = now + .2;
                 foreach (var (session, joined, connection) in SystemAPI.Query<RefRO<RaidSession>, RefRO<JoinedClient>>()
                              .WithEntityAccess()) {
-                    if (!state.EntityManager.HasComponent<RaidInventoryState>(connection)) continue;
+                    if (!state.EntityManager.HasComponent<EntityState<RaidInventoryState>>(connection)) continue;
                     var inv = GetRaidInventory(ref state, connection);
                     world.Uses.TryGetValue(connection, out var use);
                     world.Statuses.TryGetValue(joined.ValueRO.PlayerEntity, out var status);
@@ -274,7 +275,7 @@ namespace Unity.MP_FPS {
                 !BountyClashDamage.CanAct(state.EntityManager, player))
                 return false;
             health = SystemAPI.GetComponent<PredictedPlayerGhost>(player);
-            root = state.EntityManager.GetComponentObject<GhostGameObjectLink>(player).LinkedInstance;
+            root = state.EntityManager.GetComponentData<GhostGameObjectLink>(player).LinkedInstance;
             return health.CurrentHealth > 0 && root;
         }
 

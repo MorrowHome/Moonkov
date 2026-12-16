@@ -3,7 +3,7 @@ using System.Linq;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
-using Unity.NetCode;
+using Unity.Netcode;
 using Unity.Transforms;
 using UnityEngine;
 using Unity.MP_FPS.Inventory;
@@ -11,7 +11,7 @@ using Unity.MP_FPS.Inventory;
 namespace Unity.MP_FPS {
     public partial struct ServerGameSystem {
         private RaidLootContainers LootContainers(ref SystemState state) {
-            return state.EntityManager.GetComponentObject<RaidLootContainers>(
+            return state.EntityManager.GetState<RaidLootContainers>(
                 SystemAPI.GetSingletonEntity<RaidLootWorld>());
         }
 
@@ -25,7 +25,7 @@ namespace Unity.MP_FPS {
             if (RaidFurnitureLoot.Active && RaidFurnitureLoot.Active.gameObject.scene == map.gameObject.scene)
                 RaidFurnitureLoot.Active.Initialize(caches);
             foreach (var (session, connection) in SystemAPI.Query<RefRO<RaidSession>>().WithEntityAccess()) {
-                if (!state.EntityManager.HasComponent<RaidInventoryState>(connection)) continue;
+                if (!state.EntityManager.HasComponent<EntityState<RaidInventoryState>>(connection)) continue;
                 var inventory = GetRaidInventory(ref state, connection);
                 inventory.OpenedLootId = -1;
                 inventory.CancelActions();
@@ -48,7 +48,7 @@ namespace Unity.MP_FPS {
             var protectedLoot = new System.Collections.Generic.HashSet<int>();
             foreach (var (session, connection) in SystemAPI.Query<RefRO<RaidSession>>().WithEntityAccess()) {
                 if (session.ValueRO.Phase != RaidPhase.Active ||
-                    !state.EntityManager.HasComponent<RaidInventoryState>(connection) ||
+                    !state.EntityManager.HasComponent<EntityState<RaidInventoryState>>(connection) ||
                     SystemAPI.HasComponent<NetworkStreamRequestDisconnect>(connection))
                     continue;
                 var inventory = GetRaidInventory(ref state, connection);
@@ -58,9 +58,9 @@ namespace Unity.MP_FPS {
             foreach (var (health, entity) in SystemAPI.Query<RefRO<PredictedPlayerGhost>>()
                          .WithAll<DollSingerEnemy, Simulate>().WithNone<ClashBot>().WithEntityAccess()) {
                 if (health.ValueRO.CurrentHealth <= 0 ||
-                    !state.EntityManager.HasComponent<DollSingerEnemyBrain>(entity))
+                    !state.EntityManager.HasComponent<EntityState<DollSingerEnemyBrain>>(entity))
                     continue;
-                var brain = state.EntityManager.GetComponentObject<DollSingerEnemyBrain>(entity);
+                var brain = state.EntityManager.GetState<DollSingerEnemyBrain>(entity);
                 if (PmcLootRules.SearchingCache(brain)) protectedLoot.Add(brain.Cache);
             }
             // 过期空掉落可被回收。极速赏金虽然也回收空包，但不会沿用远征箱子的补货流程。
@@ -91,7 +91,7 @@ namespace Unity.MP_FPS {
                             !TryGetLivingPosition(ref state, joined.ValueRO.PlayerEntity, out var position))
                             continue;
                         if (math.distancesq(position, target) <= radius * radius ||
-                            (state.EntityManager.HasComponent<RaidInventoryState>(connection) &&
+                            (state.EntityManager.HasComponent<EntityState<RaidInventoryState>>(connection) &&
                              GetRaidInventory(ref state, connection).OpenedLootId == refill.Key)) {
                             blocked = true;
                             break;
@@ -104,7 +104,7 @@ namespace Unity.MP_FPS {
         }
 
         private void DropDeathInventory(ref SystemState state, Entity connection, bool initialize = true) {
-            if (MoonRaidMap.Active == null || !state.EntityManager.HasComponent<RaidInventoryState>(connection) ||
+            if (MoonRaidMap.Active == null || !state.EntityManager.HasComponent<EntityState<RaidInventoryState>>(connection) ||
                 !SystemAPI.HasComponent<JoinedClient>(connection))
                 return;
             if (initialize) InitializeLootContainers(ref state);
@@ -249,7 +249,7 @@ namespace Unity.MP_FPS {
                 var connection = received.ValueRO.SourceConnection;
                 var r = request.ValueRO;
                 if (SystemAPI.HasComponent<RaidSession>(connection) &&
-                    state.EntityManager.HasComponent<RaidInventoryState>(connection)) {
+                    state.EntityManager.HasComponent<EntityState<RaidInventoryState>>(connection)) {
                     var session = SystemAPI.GetComponent<RaidSession>(connection);
                     var inventory = GetRaidInventory(ref state, connection);
                     if (r.RequestId > inventory.RequestId) {
@@ -312,7 +312,7 @@ namespace Unity.MP_FPS {
                 var connection = received.ValueRO.SourceConnection;
                 var r = request.ValueRO;
                 if (SystemAPI.HasComponent<RaidSession>(connection) &&
-                    state.EntityManager.HasComponent<RaidInventoryState>(connection)) {
+                    state.EntityManager.HasComponent<EntityState<RaidInventoryState>>(connection)) {
                     var session = SystemAPI.GetComponentRW<RaidSession>(connection);
                     var inventory = GetRaidInventory(ref state, connection);
                     if (r.RequestId > inventory.RequestId) {

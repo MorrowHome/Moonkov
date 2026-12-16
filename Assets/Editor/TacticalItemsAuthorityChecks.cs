@@ -6,7 +6,8 @@ using Unity.Core;
 using Unity.Entities;
 using Unity.MP_FPS;
 using Unity.MP_FPS.Inventory;
-using Unity.NetCode;
+using Unity.Netcode;
+using Unity.Netcode.NetcodeTime;
 using Unity.Transforms;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -38,11 +39,11 @@ public static class TacticalItemsAuthorityChecks
             var player=em.CreateEntity(typeof(PredictedPlayerGhost),typeof(GhostOwner));
             var health=new PredictedPlayerGhost();RaidHealth.Initialize(ref health);health.ControllerState.PitchDegrees=53.13f;
             em.SetComponentData(player,health);em.SetComponentData(player,new GhostOwner {NetworkId=7});
-            em.AddComponentObject(player,new GhostGameObjectLink {LinkedInstance=ghost});
+            em.AddComponentData(player,new GhostGameObjectLink {LinkedInstance=ghost});
             var connection=em.CreateEntity(typeof(RaidSession),typeof(JoinedClient));
             em.SetComponentData(connection,new RaidSession {RaidId=4,Phase=RaidPhase.Active});
             em.SetComponentData(connection,new JoinedClient {PlayerEntity=player});
-            var inventory=new RaidInventoryState {Graph=InventoryGraph.Create(false),RaidId=4};em.AddComponentObject(connection,inventory);
+            var inventory=new RaidInventoryState {Graph=InventoryGraph.Create(false),RaidId=4};em.AddState(connection,inventory);
             uint requestId=0;bool sprintMotion=false;
             void Tick(float dt=.1f)
             {
@@ -56,7 +57,7 @@ public static class TacticalItemsAuthorityChecks
                 using var outgoing=em.CreateEntityQuery(typeof(SendRpcCommandRequest));em.DestroyEntity(outgoing);
             }
             void Wait(float seconds){double end=now+seconds;while(now<end)Tick();}
-            TacticalServerWorld Data(){using var query=em.CreateEntityQuery(typeof(TacticalServerWorld));return query.GetSingleton<TacticalServerWorld>();}
+            TacticalServerWorld Data(){using var query=em.CreateEntityQuery(typeof(EntityState<TacticalServerWorld>));return em.GetState<TacticalServerWorld>(query.GetSingletonEntity());}
             void Clear()
             {
                 ref var system=ref world.Unmanaged.GetUnsafeSystemRef<ServerGameSystem>(handle);ref var state=ref world.Unmanaged.ResolveSystemStateRef(handle);
@@ -261,10 +262,10 @@ public static class TacticalItemsAuthorityChecks
                 var entity=em.CreateEntity(typeof(DollSingerEnemy),typeof(Simulate),typeof(LocalTransform),typeof(PredictedPlayerGhost));
                 var listenerHealth=new PredictedPlayerGhost();RaidHealth.Initialize(ref listenerHealth);if(dead)listenerHealth.CurrentHealth=0;
                 em.SetComponentData(entity,listenerHealth);em.SetComponentData(entity,LocalTransform.FromPosition(position));
-                em.AddComponentObject(entity,new GhostGameObjectLink {LinkedInstance=link});
+                em.AddComponentData(entity,new GhostGameObjectLink {LinkedInstance=link});
                 var brain=new DollSingerEnemyBrain {Leaving=leaving,Target=contact ? player : Entity.Null,Action=PmcAction.Scavenge};
                 if(clash){em.AddComponent<ClashBot>(entity);brain.ClashParticipantId=1;}
-                em.AddComponentObject(entity,brain);alarmListeners.Add((entity,objectRoot));return brain;
+                em.AddState(entity,brain);alarmListeners.Add((entity,objectRoot));return brain;
             }
             var nearListener=Listener(deployed.Position+Vector3.forward*8);
             var farListener=Listener(deployed.Position+Vector3.forward*40);
@@ -364,9 +365,9 @@ public static class TacticalItemsAuthorityChecks
             Clear();
             // Two independent connections finish on one 100-energy box in the same tick.
             var secondRoot=new GameObject("Second tactical fixture player");SceneManager.MoveGameObjectToScene(secondRoot,scene);secondRoot.transform.position=Vector3.left*.4f;
-            var secondGhost=secondRoot.AddComponent<GhostGameObject>();var secondPlayer=em.CreateEntity(typeof(PredictedPlayerGhost));var secondHealth=new PredictedPlayerGhost();RaidHealth.Initialize(ref secondHealth);secondHealth.ControllerState.PitchDegrees=53.13f;em.SetComponentData(secondPlayer,secondHealth);em.AddComponentObject(secondPlayer,new GhostGameObjectLink {LinkedInstance=secondGhost});
+            var secondGhost=secondRoot.AddComponent<GhostGameObject>();var secondPlayer=em.CreateEntity(typeof(PredictedPlayerGhost));var secondHealth=new PredictedPlayerGhost();RaidHealth.Initialize(ref secondHealth);secondHealth.ControllerState.PitchDegrees=53.13f;em.SetComponentData(secondPlayer,secondHealth);em.AddComponentData(secondPlayer,new GhostGameObjectLink {LinkedInstance=secondGhost});
             var secondConnection=em.CreateEntity(typeof(RaidSession),typeof(JoinedClient));em.SetComponentData(secondConnection,new RaidSession {RaidId=4,Phase=RaidPhase.Active});em.SetComponentData(secondConnection,new JoinedClient {PlayerEntity=secondPlayer});
-            var secondInventory=new RaidInventoryState {Graph=InventoryGraph.Create(false,false),RaidId=4};em.AddComponentObject(secondConnection,secondInventory);
+            var secondInventory=new RaidInventoryState {Graph=InventoryGraph.Create(false,false),RaidId=4};em.AddState(secondConnection,secondInventory);
             var box=new TacticalServerWorld.Object {Id=62,Definition=TacticalItemRules.Find("ammo_box"),Phase=TacticalWorldPhase.Supply,Scene=scene.GetPhysicsScene(),Position=new Vector3(0,.05f,1.2f),Energy=100,Until=now+20,Created=now};Data().Objects.Add(box);
             int oldEnergy=inventory.Graph.CellEnergy(true);
             Request(TacticalItemAction.Resupply,target:box.Id);
@@ -393,7 +394,7 @@ public static class TacticalItemsAuthorityChecks
             var flying=Data().Objects[0];Vector3 initialPosition=flying.Position;Wait((float)(flying.Until-now)-.3f);
             Check(Vector3.Distance(flying.Position,initialPosition)>1 && flying.Position.y>-.1f,"Projectile advances and floor collision prevents tunneling");
             (Entity,GhostGameObject) Target(string name,Vector3 position)
-            {var obj=new GameObject(name);SceneManager.MoveGameObjectToScene(obj,scene);obj.transform.position=position;var link=obj.AddComponent<GhostGameObject>();var victim=em.CreateEntity(typeof(PredictedPlayerGhost));var h=new PredictedPlayerGhost();RaidHealth.Initialize(ref h);em.SetComponentData(victim,h);em.AddComponentObject(victim,new GhostGameObjectLink {LinkedInstance=link});return(victim,link);}
+            {var obj=new GameObject(name);SceneManager.MoveGameObjectToScene(obj,scene);obj.transform.position=position;var link=obj.AddComponent<GhostGameObject>();var victim=em.CreateEntity(typeof(PredictedPlayerGhost));var h=new PredictedPlayerGhost();RaidHealth.Initialize(ref h);em.SetComponentData(victim,h);em.AddComponentData(victim,new GhostGameObjectLink {LinkedInstance=link});return(victim,link);}
             flying.Velocity=Vector3.zero;flying.Resting=true;
             var(open,_)=Target("Open blast victim",flying.Position+Vector3.right*2-Vector3.up*.8f);
             var(covered,_)=Target("Covered blast victim",flying.Position+Vector3.left*2-Vector3.up*.8f);
@@ -460,7 +461,7 @@ public static class TacticalItemsAuthorityChecks
             var arena=new ClashArenaDefinition {Center=new ClashPoint(0,0,0),Target=new ClashPoint(0,0,0),Radius=100,Spawns=new ClashPoint[12],Exits=new[]{new ClashPoint(-70,0,0),new ClashPoint(70,0,0)}};
             var match=new BountyClashMatch(arena,8,0);var original=match.Join("tactical-source-original","Original",0);var opponent=match.Join("tactical-source-opponent","Opponent",0);var replacement=match.Join("tactical-source-replacement","Replacement",0);
             match.CreateTeam(original,1);match.CreateTeam(opponent,1);match.CreateTeam(replacement,1);match.Ready(original,true,0);match.Ready(opponent,true,0);match.Ready(replacement,true,0);match.Tick(11);foreach(var participant in match.Players.Values)match.MarkDeployed(participant.Id);match.Tick(12);
-            using(var query=em.CreateEntityQuery(typeof(BountyClashWorld)))em.GetComponentObject<BountyClashWorld>(query.GetSingletonEntity()).Match=match;
+            using(var query=em.CreateEntityQuery(typeof(EntityState<BountyClashWorld>)))em.GetState<BountyClashWorld>(query.GetSingletonEntity()).Match=match;
             original.NetworkId=7;opponent.NetworkId=8;replacement.NetworkId=9;em.SetComponentData(player,new GhostOwner {NetworkId=7});em.SetComponentData(player,new ClashPlayer {ParticipantId=original.Id,Epoch=8,TeamId=original.TeamId,CanAct=true});
             var captured=BountyClashDamage.Capture(world,player);match.Disconnect(original,12.1);original.NetworkId=0;replacement.NetworkId=7;em.SetComponentData(player,new GhostOwner {NetworkId=0});
             var policyVictim=em.CreateEntity(typeof(PredictedPlayerGhost),typeof(ClashPlayer));var ph=new PredictedPlayerGhost {ClashEnabled=true,ClashLife=ClashLife.Alive,ClashCanAct=true,ClashMaxHealthFraction=1,ClashTeam=opponent.TeamId};RaidHealth.Initialize(ref ph);em.SetComponentData(policyVictim,ph);em.SetComponentData(policyVictim,new ClashPlayer {ParticipantId=opponent.Id,Epoch=8,TeamId=opponent.TeamId,CanAct=true});

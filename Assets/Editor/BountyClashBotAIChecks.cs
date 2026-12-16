@@ -84,14 +84,14 @@ public static class BountyClashBotAIChecks
             Check(!mission.Leaving && (PmcAction)decision[5] == PmcAction.ClashObjective, "old cache/time quota replaced a Clash objective");
 
             var registry = new ClashBotRegistry();
-            typeof(ClashBotRegistry).GetMethod("Reset", Private).Invoke(registry, new object[] { 1 });
+            typeof(EntityState<ClashBotRegistry>).GetMethod("Reset", Private).Invoke(registry, new object[] { 1 });
             var request = new ClashBotSpawnRequest { ParticipantId = 1, TeamId = 1, Epoch = 1 };
             registry.PendingSpawns.Add(request);
             Check(registry.Register(request, self, em.CreateEntity(), mission.Inventory), "could not prepare bot registry fixture");
             var view = new ClashBotView { ParticipantId = 1, TeamId = 1, Epoch = 1, Phase = ClashPhase.Active,
                 Life = ClashLife.Alive, Target = new Vector3(100000, 0, 100001.4f),
                 Teammates = new[] { new ClashBotTeammate { ParticipantId = 2, Life = ClashLife.Downed, Position = new Vector3(100000, 0, 100001.4f) } } };
-            ((IDictionary)typeof(ClashBotRegistry).GetField("Views", Private).GetValue(registry)).Add(1, view);
+            ((IDictionary)typeof(EntityState<ClashBotRegistry>).GetField("Views", Private).GetValue(registry)).Add(1, view);
             Field(system, "m_ClashRegistry", registry);
             mission.Mission = ClashBotGoal.Rescue;mission.RescueTargetId = 2;
             var position = new Vector3(100000, 0, 100000);
@@ -157,7 +157,7 @@ public static class BountyClashBotAIChecks
     }
     private static ClashBotIntent LastIntent(ClashBotRegistry registry)
     {
-        var queue = typeof(ClashBotRegistry).GetField("Intents", Private).GetValue(registry);
+        var queue = typeof(EntityState<ClashBotRegistry>).GetField("Intents", Private).GetValue(registry);
         return ((ClashBotIntent[])queue.GetType().GetMethod("ToArray").Invoke(queue, null))[(int)queue.GetType().GetProperty("Count").GetValue(queue) - 1];
     }
     private static void Field(object target, string name, object value) => target.GetType().GetField(name, Private).SetValue(target, value);

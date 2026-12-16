@@ -755,7 +755,7 @@ namespace Unity.MP_FPS {
     }
 
     // 服务端为每个机器人各保留一份脑状态，包含真实库存、观察缓存、掩体阶段和寻路索引。网络只同步表现和结算所需部分。
-    public sealed class DollSingerEnemyBrain : IComponentData {
+    public sealed class DollSingerEnemyBrain {
         public Entity Target;
         public InventoryGraph Inventory;
         public readonly Dictionary<Entity, PmcContact> Contacts = new();

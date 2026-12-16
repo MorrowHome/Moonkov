@@ -3,7 +3,7 @@ using System.Collections;
 using System.Reflection;
 using Unity.Entities;
 using Unity.MP_FPS;
-using Unity.NetCode;
+using Unity.Netcode;
 using UnityEditor;
 using UnityEngine;
 using Object=UnityEngine.Object;
@@ -50,7 +50,7 @@ public static class BountyClashMapChecks
                 var pmcs=world.GetOrCreateSystemManaged<DollSingerEnemySystem>();
                 var input=em.CreateEntity();var pmc=em.CreateEntity(typeof(DollSingerEnemy),typeof(GhostOwner));
                 em.SetComponentData(pmc,new DollSingerEnemy {InputEntity=input});em.SetComponentData(pmc,new GhostOwner {NetworkId=fixtureOwner});
-                em.AddComponentObject(pmc,new DollSingerEnemyBrain());
+                em.AddState(pmc,new DollSingerEnemyBrain());
                 var map=root.AddComponent<MoonRaidMap>();
                 typeof(DollSingerEnemySystem).GetField("m_Map",Private).SetValue(pmcs,map);
                 typeof(DollSingerEnemySystem).GetMethod("OnUpdate",Private).Invoke(pmcs,null);

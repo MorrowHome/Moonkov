@@ -5,7 +5,7 @@ using Gameplay.Leaderboard;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
-using Unity.NetCode;
+using Unity.Netcode;
 using Unity.Transforms;
 using UnityEngine;
 using UnityEngine.AI;
@@ -95,9 +95,9 @@ namespace Unity.MP_FPS {
         }
 
         private bool TutorialReported() {
-            using var query = EntityManager.CreateEntityQuery(typeof(RaidPersistenceContext));
+            using var query = EntityManager.CreateEntityQuery(typeof(EntityState<RaidPersistenceContext>));
             if (query.IsEmptyIgnoreFilter) return false;
-            var context = EntityManager.GetComponentObject<RaidPersistenceContext>(query.GetSingletonEntity());
+            var context = EntityManager.GetState<RaidPersistenceContext>(query.GetSingletonEntity());
             foreach (var run in context.CampaignRuns.Values)
                 if (Campaign.CampaignRules.NodeCompleted(run, "CM01", 1))
                     return true;
@@ -434,7 +434,7 @@ namespace Unity.MP_FPS {
                     TeamId = request.TeamId, Epoch = request.Epoch, CanAct = false
                 });
             }
-            EntityManager.AddComponentObject(player, brain);
+            EntityManager.AddState(player, brain);
             LeaderboardManager.AddPlayer(id, name);
             return player;
         }

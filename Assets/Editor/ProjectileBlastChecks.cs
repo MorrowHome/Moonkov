@@ -1,7 +1,7 @@
 using System;
 using Unity.Entities;
 using Unity.MP_FPS;
-using Unity.NetCode;
+using Unity.Netcode;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -57,7 +57,7 @@ public static class ProjectileBlastChecks
                 if (body) RaidHealth.Initialize(ref health);
                 manager.SetComponentData(entity, health);
                 if (owner != 0) manager.AddComponentData(entity, new GhostOwner { NetworkId = owner });
-                manager.AddComponentObject(entity, new GhostGameObjectLink { LinkedInstance = root.AddComponent<GhostGameObject>() });
+                manager.AddComponentData(entity, new GhostGameObjectLink { LinkedInstance = root.AddComponent<GhostGameObject>() });
                 return (entity, root);
             }
             PredictedPlayerGhost Health(Entity entity) => manager.GetComponentData<PredictedPlayerGhost>(entity);

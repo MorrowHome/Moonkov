@@ -6,7 +6,7 @@ using Unity.Collections;
 using Unity.Core;
 using Unity.Entities;
 using Unity.MP_FPS;
-using Unity.NetCode;
+using Unity.Netcode;
 using UnityEditor;
 using UnityEditor.Localization;
 using UnityEngine;
@@ -98,7 +98,7 @@ public static class RaidChatChecks
         var pb=match.Join("b","乙",0);pb.NetworkId=2;pb.TeamId=0;
         var pc=match.Join("c","丙",0);pc.NetworkId=3;pc.TeamId=1;
         var holder=f.World.EntityManager.CreateEntity();
-        var world=new BountyClashWorld{Match=match};f.World.EntityManager.AddComponentObject(holder,world);
+        var world=new BountyClashWorld{Match=match};f.World.EntityManager.AddState(holder,world);
         f.Tick(); f.Clear(); f.Request(a,1,RaidChatChannel.Team);f.Tick();Check(f.Count==2,"Clash team excludes enemy");
         Check(f.Targets().Contains(a)&&f.Targets().Contains(b)&&!f.Targets().Contains(c),"real target connections");
         f.Clear();f.Request(a,2,RaidChatChannel.Global);f.Tick();Check(f.Count==3,"global includes enemy");
@@ -122,7 +122,7 @@ public static class RaidChatChecks
         context.Profiles[a]=new RaidPersistenceContext.Profile{OnlineInstanceId="instance",OnlineTeam=0};
         context.Profiles[b]=new RaidPersistenceContext.Profile{OnlineInstanceId="instance",OnlineTeam=0};
         context.Profiles[c]=new RaidPersistenceContext.Profile{OnlineInstanceId="instance",OnlineTeam=1};
-        var holder=f.World.EntityManager.CreateEntity();f.World.EntityManager.AddComponentObject(holder,context);
+        var holder=f.World.EntityManager.CreateEntity();f.World.EntityManager.AddState(holder,context);
         f.Tick();f.Clear();f.Request(a,1,RaidChatChannel.Team);f.Tick();Check(f.Count==2,"online authoritative profile teams");
         f.Clear();f.Request(a,2,RaidChatChannel.Global);f.Tick();Check(f.Count==3,"online Versus global");
         context.Profiles[c].OnlineTeam=0;
@@ -137,7 +137,7 @@ public static class RaidChatChecks
         void Receive<T>(T value,Entity source) where T:unmanaged,IComponentData
         {var e=em.CreateEntity();em.AddComponentData(e,value);em.AddComponentData(e,new ReceiveRpcCommandRequest{SourceConnection=source});}
         Receive(new RaidChatResultRpc{Session=1},connection);system.Update();
-        using var query=em.CreateEntityQuery(typeof(RaidChatClientState));var state=em.GetComponentObject<RaidChatClientState>(query.GetSingletonEntity());
+        using var query=em.CreateEntityQuery(typeof(EntityState<RaidChatClientState>));var state=em.GetState<RaidChatClientState>(query.GetSingletonEntity());
         Receive(new RaidChatMessageRpc{Session=1,Sequence=2,Text="second"},connection);
         Receive(new RaidChatMessageRpc{Session=1,Sequence=1,Text="first"},connection);
         Receive(new RaidChatMessageRpc{Session=1,Sequence=3,Text="forged"},impostor);system.Update();

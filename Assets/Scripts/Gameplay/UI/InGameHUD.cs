@@ -3,7 +3,7 @@ using Unity.MP_FPS.DollSinger;
 using UnityEngine;
 using UnityEngine.UIElements;
 using Unity.Entities;
-using Unity.NetCode;
+using Unity.Netcode;
 using Unity.MP_FPS.Client;
 
 namespace Unity.MP_FPS {
@@ -146,7 +146,7 @@ namespace Unity.MP_FPS {
             m_ClientWorld = null;
             // 查找正在使用的客户端 World。
             foreach (var world in World.All)
-                if (world.IsCreated && world.IsClient()) {
+                if (world.IsCreated && ClientServerWorldExtensions.IsClient(world)) {
                     m_ClientWorld = world;
                     m_EntityManager = world.EntityManager;
                     break;

@@ -3,7 +3,7 @@ using System;
 using System.Collections.Generic;
 using Unity.Collections;
 using Unity.Entities;
-using Unity.NetCode;
+using Unity.Netcode;
 
 namespace Unity.MP_FPS {
     [WorldSystemFilter(WorldSystemFilterFlags.ServerSimulation)]
@@ -29,8 +29,8 @@ namespace Unity.MP_FPS {
 
         protected override void OnCreate() {
             m_Offline = GetEntityQuery(typeof(OfflineRaidMode));
-            m_Clash = GetEntityQuery(typeof(BountyClashWorld));
-            m_Persistence = GetEntityQuery(typeof(RaidPersistenceContext));
+            m_Clash = GetEntityQuery(typeof(EntityState<BountyClashWorld>));
+            m_Persistence = GetEntityQuery(typeof(EntityState<RaidPersistenceContext>));
             m_Session = NewSession();
         }
 
@@ -39,7 +39,7 @@ namespace Unity.MP_FPS {
         protected override void OnUpdate() {
             var clash = m_Clash.IsEmptyIgnoreFilter
                 ? null
-                : EntityManager.GetComponentObject<BountyClashWorld>(m_Clash.GetSingletonEntity()).Match;
+                : EntityManager.GetState<BountyClashWorld>(m_Clash.GetSingletonEntity()).Match;
             bool enabled = m_Offline.IsEmptyIgnoreFilter && (clash == null || !clash.IsSolo);
             using var ecb = new EntityCommandBuffer(Allocator.Temp);
             // 本局不允许聊天时把曾经开放的客户端状态撤回，界面不会继续用上次频道权限发送。
@@ -69,7 +69,7 @@ namespace Unity.MP_FPS {
             }
             var persistence = m_Persistence.IsEmptyIgnoreFilter
                 ? null
-                : EntityManager.GetComponentObject<RaidPersistenceContext>(m_Persistence.GetSingletonEntity());
+                : EntityManager.GetState<RaidPersistenceContext>(m_Persistence.GetSingletonEntity());
             m_Members.Clear();
             if (enabled)
                 // 每帧从真实连接和角色重建成员列表。队伍、账号昵称和存活不从发送 RPC 信任。

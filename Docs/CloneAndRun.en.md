@@ -1,6 +1,6 @@
 # Run Moonkov in the Unity Editor on Windows
 
-1. Install Git with Git LFS. Install Unity Editor **6000.5.10f1** through Unity Hub. Choose a drive with room for the large assets and the generated Unity Library. [Git for Windows](https://git-scm.com/install/windows) / [Unity release](https://unity.com/releases/editor/whats-new/6000.5.10f1)
+1. Install Git with Git LFS. Install Unity Editor **6000.7.0f1** through Unity Hub. Choose a drive with room for the large assets and the generated Unity Library. [Git for Windows](https://git-scm.com/install/windows) / [Unity release](https://unity.com/releases/editor/whats-new/6000.7.0f1)
 2. Open PowerShell in the folder where you want the project. Download the integration branch and its large assets.
 
    ```powershell

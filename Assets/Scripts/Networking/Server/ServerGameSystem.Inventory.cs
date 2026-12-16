@@ -2,7 +2,8 @@
 using System.Linq;
 using Unity.Collections;
 using Unity.Entities;
-using Unity.NetCode;
+using Unity.Netcode;
+using Unity.Netcode.NetcodeTime;
 using Unity.Transforms;
 using Unity.MP_FPS.Inventory;
 
@@ -17,11 +18,11 @@ namespace Unity.MP_FPS {
             int raidId) {
             RaidInventoryState inventory;
             // 库存跟服务器实际的连接走。开始新局时复用容器对象，但清掉前一局的动作、搜索记录和结算清单。
-            if (state.EntityManager.HasComponent<RaidInventoryState>(connection)) {
-                inventory = state.EntityManager.GetComponentObject<RaidInventoryState>(connection);
+            if (state.EntityManager.HasComponent<EntityState<RaidInventoryState>>(connection)) {
+                inventory = state.EntityManager.GetState<RaidInventoryState>(connection);
             } else {
                 inventory = new RaidInventoryState();
-                state.EntityManager.AddComponentObject(connection, inventory);
+                state.EntityManager.AddState(connection, inventory);
             }
             inventory.CancelActions();
             inventory.ClearSearchRecords();
@@ -43,7 +44,7 @@ namespace Unity.MP_FPS {
         }
 
         private RaidInventoryState GetRaidInventory(ref SystemState state, Entity connection) {
-            return state.EntityManager.GetComponentObject<RaidInventoryState>(connection);
+            return state.EntityManager.GetState<RaidInventoryState>(connection);
         }
 
         private static bool ReloadWeaponMoveBlocked(
@@ -68,7 +69,7 @@ namespace Unity.MP_FPS {
             using var connections = query.ToEntityArray(Allocator.Temp);
             foreach (var connection in connections) {
                 var session = state.EntityManager.GetComponentData<RaidSession>(connection);
-                if (state.EntityManager.HasComponent<RaidInventoryState>(connection) &&
+                if (state.EntityManager.HasComponent<EntityState<RaidInventoryState>>(connection) &&
                     GetRaidInventory(ref state, connection).RaidId == session.RaidId)
                     continue;
                 var graph = InventoryGraph.Create(false);
@@ -92,7 +93,7 @@ namespace Unity.MP_FPS {
                 var connection = received.ValueRO.SourceConnection;
                 var r = request.ValueRO;
                 if (SystemAPI.HasComponent<RaidSession>(connection) &&
-                    state.EntityManager.HasComponent<RaidInventoryState>(connection)) {
+                    state.EntityManager.HasComponent<EntityState<RaidInventoryState>>(connection)) {
                     var inventory = GetRaidInventory(ref state, connection);
                     if (r.RaidId == inventory.RaidId && r.RequestId > inventory.RequestId) {
                         inventory.RequestId = r.RequestId;
@@ -109,7 +110,7 @@ namespace Unity.MP_FPS {
                 var r = request.ValueRO;
                 if (SystemAPI.HasComponent<RaidSession>(connection) &&
                     SystemAPI.HasComponent<JoinedClient>(connection) &&
-                    state.EntityManager.HasComponent<RaidInventoryState>(connection)) {
+                    state.EntityManager.HasComponent<EntityState<RaidInventoryState>>(connection)) {
                     var inventory = GetRaidInventory(ref state, connection);
                     var session = SystemAPI.GetComponentRW<RaidSession>(connection);
                     if (r.RequestId > inventory.RequestId) {
@@ -159,7 +160,7 @@ namespace Unity.MP_FPS {
                 var connection = received.ValueRO.SourceConnection;
                 if (SystemAPI.HasComponent<RaidSession>(connection) &&
                     SystemAPI.HasComponent<JoinedClient>(connection) &&
-                    state.EntityManager.HasComponent<RaidInventoryState>(connection) &&
+                    state.EntityManager.HasComponent<EntityState<RaidInventoryState>>(connection) &&
                     !SystemAPI.HasComponent<NetworkStreamRequestDisconnect>(connection)) {
                     var session = SystemAPI.GetComponent<RaidSession>(connection);
                     var inventory = GetRaidInventory(ref state, connection);
@@ -212,7 +213,7 @@ namespace Unity.MP_FPS {
                 var connection = received.ValueRO.SourceConnection;
                 if (SystemAPI.HasComponent<RaidSession>(connection) &&
                     SystemAPI.HasComponent<JoinedClient>(connection) &&
-                    state.EntityManager.HasComponent<RaidInventoryState>(connection) &&
+                    state.EntityManager.HasComponent<EntityState<RaidInventoryState>>(connection) &&
                     !SystemAPI.HasComponent<NetworkStreamRequestDisconnect>(connection)) {
                     var session = SystemAPI.GetComponent<RaidSession>(connection);
                     var inventory = GetRaidInventory(ref state, connection);

@@ -4,14 +4,14 @@ using Gameplay.Leaderboard;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
-using Unity.NetCode;
+using Unity.Netcode;
 using Unity.Transforms;
 using UnityEngine;
 
 namespace Unity.MP_FPS {
     public partial struct ServerGameSystem {
         private ClashBotRegistry ClashBots(ref SystemState state) {
-            return state.EntityManager.GetComponentObject<ClashBotRegistry>(
+            return state.EntityManager.GetState<ClashBotRegistry>(
                 SystemAPI.GetSingletonEntity<RaidLootWorld>());
         }
 

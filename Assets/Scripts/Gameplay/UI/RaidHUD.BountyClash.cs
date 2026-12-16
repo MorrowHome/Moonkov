@@ -3,7 +3,7 @@ using Unity.MP_FPS.DollSinger;
 using Unity.Entities;
 using Unity.Collections;
 using Unity.Mathematics;
-using Unity.NetCode;
+using Unity.Netcode;
 using Unity.Transforms;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -120,7 +120,7 @@ namespace Unity.MP_FPS {
                 return false;
             }
             if (!m_ClashQueryCreated) {
-                m_ClashQuery = m_World.EntityManager.CreateEntityQuery(typeof(BountyClashClientState));
+                m_ClashQuery = m_World.EntityManager.CreateEntityQuery(typeof(EntityState<BountyClashClientState>));
                 m_ClashQueryCreated = true;
             }
             // 模式启用和快照可用之间可能隔几帧。界面暂时接管指针，别让玩家在等批准时误发战斗操作。
@@ -129,7 +129,7 @@ namespace Unity.MP_FPS {
                 m_ClashActionsBlocked = m_ClashLobbyPointer = true;
                 return true;
             }
-            m_Clash = m_World.EntityManager.GetComponentObject<BountyClashClientState>(
+            m_Clash = m_World.EntityManager.GetState<BountyClashClientState>(
                 m_ClashQuery.GetSingletonEntity());
             var snapshot = m_Clash.Snapshot;
             PresentClashAudio(snapshot);
@@ -151,7 +151,7 @@ namespace Unity.MP_FPS {
                     m_ClashCameraOwner = owner;
                     m_ClashCamera = null;
                     if (m_World.EntityManager.HasComponent<GhostGameObjectLink>(owner)) {
-                        var link = m_World.EntityManager.GetComponentObject<GhostGameObjectLink>(owner);
+                        var link = m_World.EntityManager.GetComponentData<GhostGameObjectLink>(owner);
                         if (link.LinkedInstance &&
                             link.LinkedInstance.TryGetComponent<DollSingerNetworkPresentation>(out var presentation))
                             m_ClashCamera = presentation.OwnedCamera;

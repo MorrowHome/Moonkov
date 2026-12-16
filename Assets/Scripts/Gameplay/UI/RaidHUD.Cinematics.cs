@@ -63,7 +63,7 @@ namespace Unity.MP_FPS {
                 m_CinematicOwner = owner;
                 m_CinematicSource = null;
                 if (m_World.EntityManager.HasComponent<GhostGameObjectLink>(owner)) {
-                    var link = m_World.EntityManager.GetComponentObject<GhostGameObjectLink>(owner);
+                    var link = m_World.EntityManager.GetComponentData<GhostGameObjectLink>(owner);
                     if (link.LinkedInstance && link.LinkedInstance.TryGetComponent<PlayerGhost>(out var player))
                         m_CinematicSource = player.GetPlayerCamera();
                 }
@@ -83,7 +83,7 @@ namespace Unity.MP_FPS {
             }
             // 进场镜头每个战局触发一次。开始前把专用相机接到角色表现，过渡结束再恢复玩家输入。
             if (m_CinematicRaid != m_Snapshot.RaidId) {
-                var link = m_World.EntityManager.GetComponentObject<GhostGameObjectLink>(owner);
+                var link = m_World.EntityManager.GetComponentData<GhostGameObjectLink>(owner);
                 if (link.LinkedInstance &&
                     link.LinkedInstance.TryGetComponent<DollSingerNetworkPresentation>(out var presentation))
                     presentation.PrepareDeploymentView(m_Cinematic.Camera);

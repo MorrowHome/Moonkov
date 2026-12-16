@@ -14,7 +14,7 @@ namespace Unity.MP_FPS {
         public int Team;
     }
 
-    public sealed class OnlineRaidWorld : IComponentData {
+    public sealed class OnlineRaidWorld {
         private readonly System.Collections.Generic.Dictionary<int, LocalTransform> m_TeamSpawns = new();
         private readonly System.Collections.Generic.Dictionary<int, int> m_TeamCounts = new();
         public readonly System.Collections.Generic.HashSet<string> DeployedAccounts = new();

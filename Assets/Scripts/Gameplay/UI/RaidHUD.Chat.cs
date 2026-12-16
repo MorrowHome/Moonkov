@@ -1,7 +1,7 @@
 // 把聊天窗口接到当前战局和 Netcode。这里控制焦点与输入屏蔽，并用会话、请求号和频道发送消息，显示服务端回执。
 using Unity.Collections;
 using Unity.Entities;
-using Unity.NetCode;
+using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
@@ -58,11 +58,11 @@ namespace Unity.MP_FPS {
                 m_ChatSession = 0;
                 CloseChat();
                 if (m_ChatWorld != null && m_ChatWorld.IsCreated)
-                    m_ChatQuery = m_ChatWorld.EntityManager.CreateEntityQuery(typeof(RaidChatClientState));
+                    m_ChatQuery = m_ChatWorld.EntityManager.CreateEntityQuery(typeof(EntityState<RaidChatClientState>));
             }
-            if (m_ChatWorld != null && m_ChatWorld.IsCreated && m_ChatQuery.HasSingleton<RaidChatClientState>())
+            if (m_ChatWorld != null && m_ChatWorld.IsCreated && m_ChatQuery.HasSingleton<EntityState<RaidChatClientState>>())
                 m_ChatState =
-                    m_ChatWorld.EntityManager.GetComponentObject<RaidChatClientState>(m_ChatQuery.GetSingletonEntity());
+                    m_ChatWorld.EntityManager.GetState<RaidChatClientState>(m_ChatQuery.GetSingletonEntity());
             bool visible = m_ChatState != null && m_ChatState.Session != 0 && m_World != null && m_World.IsCreated &&
                            m_ConnectionQuery.HasSingleton<NetworkId>() &&
                            GameSettings.Instance.GameState == GlobalGameState.InGame;

@@ -2,7 +2,7 @@
 using Unity.MP_FPS.DollSinger;
 using Unity.Entities;
 using Unity.Mathematics;
-using Unity.NetCode;
+using Unity.Netcode;
 using Unity.Transforms;
 using UnityEngine;
 

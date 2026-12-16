@@ -1,7 +1,7 @@
 // 烘焙时把表现体预制件的 GUID 写进 ECS 实体供运行时查找，还会给实体添加 Ghost 脚本声明的嵌套数据组件和缓冲。
 using Unity.Collections;
 using Unity.Entities;
-using Unity.NetCode;
+using Unity.Netcode;
 using UnityEditor;
 using UnityEngine;
 using Hash128 = Unity.Entities.Hash128;

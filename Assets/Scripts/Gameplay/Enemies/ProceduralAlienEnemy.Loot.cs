@@ -12,9 +12,9 @@ namespace Unity.MP_FPS {
             if (m_LootDropped) return;
             m_LootDropped = true;
             var manager = GhostGameObject.EntityManager;
-            using var query = manager.CreateEntityQuery(typeof(RaidLootWorld), typeof(RaidLootContainers));
+            using var query = manager.CreateEntityQuery(typeof(RaidLootWorld), typeof(EntityState<RaidLootContainers>));
             if (query.IsEmptyIgnoreFilter) return;
-            var loot = manager.GetComponentObject<RaidLootContainers>(query.GetSingletonEntity());
+            var loot = manager.GetState<RaidLootContainers>(query.GetSingletonEntity());
             if (!loot.Initialized) return;
             // 物种和是否 Boss 决定可采集种类，由本局随机源生成真实库存。
             var inventory = AlienHarvest.Create(profile.Boss, loot.LootRandom, profile.Species.ToString());

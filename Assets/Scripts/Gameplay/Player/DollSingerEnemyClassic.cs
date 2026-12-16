@@ -2,7 +2,7 @@
 // 结果写成玩家同格式的 PlayerInput，枪是否打中和操作是否成功由服务器接着处理。
 using Unity.Entities;
 using Unity.Mathematics;
-using Unity.NetCode;
+using Unity.Netcode;
 using Unity.Transforms;
 using UnityEngine;
 using UnityEngine.AI;
@@ -31,7 +31,7 @@ namespace Unity.MP_FPS {
             };
             var actor = SpawnActor(MoonRaidMap.Active, prefab, pose.Position, now, character, request);
             EntityManager.SetComponentData(actor, pose);
-            var brain = EntityManager.GetComponentObject<DollSingerEnemyBrain>(actor);
+            var brain = EntityManager.GetState<DollSingerEnemyBrain>(actor);
             brain.Inventory = ClassicMatch.StartingKit();
             if (round > 1 && round != ClassicMatch.Half + 1) {
                 string code = slot % 2 == 0 ? "rifle" : "cicada";
@@ -191,7 +191,7 @@ namespace Unity.MP_FPS {
 
         private Vector3 Eye(EntityManager manager) {
             if (manager.HasComponent<GhostGameObjectLink>(Actor)) {
-                var link = manager.GetComponentObject<GhostGameObjectLink>(Actor);
+                var link = manager.GetComponentData<GhostGameObjectLink>(Actor);
                 var player = link.LinkedInstance ? link.LinkedInstance.GetComponent<PlayerGhost>() : null;
                 if (player && player.ShotOrigin) return player.ShotOrigin.position;
             }

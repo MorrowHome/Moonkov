@@ -5,8 +5,8 @@ using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
 using Unity.MP_FPS;
-using Unity.NetCode;
-using Unity.Networking.Transport;
+using Unity.Netcode;
+
 using UnityEditor;
 using UnityEngine;
 
@@ -113,7 +113,7 @@ public static class HaloScanChecks
             var entity = manager.CreateEntity(typeof(PredictedPlayerGhost), typeof(GhostOwnerIsLocal), typeof(GhostInstance));
             manager.SetComponentData(entity, new PredictedPlayerGhost { CurrentHealth = 100 });
             manager.SetComponentData(entity, new GhostInstance { ghostId = id, spawnTick = new NetworkTick(1) });
-            manager.AddComponentObject(entity, new GhostGameObjectLink());
+            manager.AddComponentData(entity, new GhostGameObjectLink());
             return entity;
         }
         uint sequence = 0;

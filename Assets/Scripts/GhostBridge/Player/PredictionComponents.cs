@@ -1,7 +1,7 @@
 // 玩家在 ECS 中的网络状态表。服务端移动、战斗和生存逻辑写入数据，预测系统和 HUD、动作、声音等表现从这里读取。
 using Unity.Entities;
 using Unity.Mathematics;
-using Unity.NetCode;
+using Unity.Netcode;
 using Unity.MP_FPS;
 using static FirstPersonController;
 

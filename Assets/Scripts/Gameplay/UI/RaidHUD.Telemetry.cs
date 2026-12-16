@@ -1,7 +1,7 @@
 // 局内角落的 FPS、延迟、丢包与连接方式。FPS 用真实渲染帧数，网络读数来自正在使用的客户端连接。
 using System.Globalization;
 using Unity.Entities;
-using Unity.NetCode;
+using Unity.Netcode;
 using Unity.Services.Multiplayer;
 using UnityEngine;
 using UnityEngine.UIElements;

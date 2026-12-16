@@ -1,7 +1,7 @@
 // 把场景里的抽屉和路线补给箱接入战局搜刮。地图给出家具和交互点，Initialize 按类型生成容器内容。
 // 本地准星用 Select 找能打开的目标，后续物品交换由库存请求处理。
 using System;
-using Unity.NetCode;
+using Unity.Netcode;
 using UnityEngine;
 
 namespace Unity.MP_FPS {

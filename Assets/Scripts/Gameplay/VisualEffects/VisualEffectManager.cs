@@ -2,7 +2,7 @@
 using UnityEngine;
 using System.Collections.Generic;
 using System;
-using Unity.NetCode;
+using Unity.Netcode;
 
 namespace Unity.MP_FPS {
     public struct ClientSpawnVfxRpc : IRpcCommand {

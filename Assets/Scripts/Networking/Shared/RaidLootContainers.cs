@@ -5,7 +5,7 @@ using Unity.Entities;
 using Unity.MP_FPS.Inventory;
 
 namespace Unity.MP_FPS {
-    public sealed class RaidLootContainers : IComponentData {
+    public sealed class RaidLootContainers {
         public readonly Dictionary<int, InventoryGraph> Containers = new();
         public readonly Dictionary<int, RaidCorpseRecord> DeathBags = new();
         public readonly Dictionary<int, RaidLootRefillState> RefillStates = new();

@@ -1,7 +1,8 @@
 // 人形机器人的视线、听觉和危险感知。处理照明、视角、遮挡、暴露部位和声音，再更新每个联系对象的记忆与置信度。
 // AI 刚才看见过、只听过和现在能看到的目标，在后续决策里意义不同。
 using Unity.Entities;
-using Unity.NetCode;
+using Unity.Netcode;
+using Unity.Netcode.NetcodeTime;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -127,7 +128,7 @@ namespace Unity.MP_FPS {
                     if (!CanObserveOpponent(brain, sensor.Source) || !EntityManager.Exists(sensor.Source) ||
                         !EntityManager.HasComponent<GhostGameObjectLink>(sensor.Source))
                         continue;
-                    var source = EntityManager.GetComponentObject<GhostGameObjectLink>(sensor.Source).LinkedInstance;
+                    var source = EntityManager.GetComponentData<GhostGameObjectLink>(sensor.Source).LinkedInstance;
                     if (source == null || source.transform == root) continue;
                     float distance = Vector3.Distance(eye, sensor.Position);
                     float hearingRange = sensor.Range * (brain.IsExpeditionRaider ? sensor.Shot ? 1.7f : 1.3f : 1);

@@ -1,7 +1,7 @@
 // 客户端 World 的 NetCode 连接入口。开始加载后从 ConnectionSettings 取目标端点，发起一次连接，再把握手或断线结果传给 GameManager。
 using UnityEngine;
 using Unity.Entities;
-using Unity.NetCode;
+using Unity.Netcode;
 
 namespace Unity.MP_FPS {
     // 传输层负责重试握手。一局只发起一次连接尝试。

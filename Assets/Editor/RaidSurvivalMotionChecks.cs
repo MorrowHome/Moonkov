@@ -5,7 +5,8 @@ using Unity.Entities;
 using Unity.Mathematics;
 using Unity.MP_FPS;
 using Unity.MP_FPS.Inventory;
-using Unity.NetCode;
+using Unity.Netcode;
+using Unity.Netcode.NetcodeTime;
 using Unity.Transforms;
 using UnityEditor;
 using UnityEngine;
@@ -104,7 +105,7 @@ public static class RaidSurvivalMotionChecks
             em.SetComponentData(connection, new JoinedClient { PlayerEntity = player });
             var graph = InventoryGraph.Create(false);
             graph.Items.Add(new InventoryItem { Id = Guid.NewGuid().ToString("D"), Code = "helmet", Parent = "equipment", Region = "Helmet" });
-            em.AddComponentObject(connection, new RaidInventoryState { Graph = graph, RaidId = 7 });
+            em.AddState(connection, new RaidInventoryState { Graph = graph, RaidId = 7 });
 
             UpdateServer(world, handle, 1);
             UpdateServer(world, handle, 2);

@@ -5,7 +5,7 @@ using Unity.Entities;
 using Unity.MP_FPS;
 using Unity.MP_FPS.DollSinger;
 using Unity.MP_FPS.Inventory;
-using Unity.NetCode;
+using Unity.Netcode;
 using Unity.Transforms;
 using UnityEditor;
 using UnityEditor.SceneManagement;

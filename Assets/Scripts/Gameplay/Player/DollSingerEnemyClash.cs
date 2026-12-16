@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
-using Unity.NetCode;
+using Unity.Netcode;
 using Unity.Transforms;
 using UnityEngine;
 using UnityEngine.AI;
@@ -92,7 +92,7 @@ namespace Unity.MP_FPS {
                     continue;
                 m_ClashAgents.Add(new ClashAgent {
                     Entity = entity, Position = pose.ValueRO.Position,
-                    Brain = EntityManager.GetComponentObject<DollSingerEnemyBrain>(entity), View = view
+                    Brain = EntityManager.GetState<DollSingerEnemyBrain>(entity), View = view
                 });
             }
             ShareClashObservations(now);
@@ -108,7 +108,7 @@ namespace Unity.MP_FPS {
                     continue;
                 }
                 if (!EntityManager.HasComponent<GhostGameObjectLink>(agent.Entity)) continue;
-                var link = EntityManager.GetComponentObject<GhostGameObjectLink>(agent.Entity);
+                var link = EntityManager.GetComponentData<GhostGameObjectLink>(agent.Entity);
                 var ghost = link.LinkedInstance ? link.LinkedInstance.GetComponent<PlayerGhost>() : null;
                 if (!ghost || !ghost.ShotOrigin) continue;
                 var health = EntityManager.GetComponentData<PredictedPlayerGhost>(agent.Entity);
@@ -139,7 +139,7 @@ namespace Unity.MP_FPS {
                 }
                 if (!m_Characters.TryChoose(prefabs, ref m_SpawnRandom, out var prefab, out int characterIndex)) return;
                 var entity = SpawnActor(map, prefab, point, now, characterIndex, request);
-                var brain = EntityManager.GetComponentObject<DollSingerEnemyBrain>(entity);
+                var brain = EntityManager.GetState<DollSingerEnemyBrain>(entity);
                 var input = EntityManager.GetComponentData<DollSingerEnemy>(entity).InputEntity;
                 if (!registry.Register(request, entity, input, brain.Inventory)) {
                     // 这次创建被拒绝，注册表并未接管新实体。
@@ -299,7 +299,7 @@ namespace Unity.MP_FPS {
                 if (ally.Brain == brain || ally.View.TeamId != brain.ClashTeamId ||
                     !EntityManager.Exists(ally.Entity) || !EntityManager.HasComponent<GhostGameObjectLink>(ally.Entity))
                     continue;
-                var link = EntityManager.GetComponentObject<GhostGameObjectLink>(ally.Entity);
+                var link = EntityManager.GetComponentData<GhostGameObjectLink>(ally.Entity);
                 if (!link.LinkedInstance) continue;
                 for (int i = 0; i < count; i++)
                     if (m_Hits[i].transform.IsChildOf(link.LinkedInstance.transform))

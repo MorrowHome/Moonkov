@@ -4,7 +4,7 @@ Moonkov 是一款发生在月球上的第一人称撤离射击游戏。项目于
 
 ## 先玩一局
 
-1. 用 Git LFS 拉取 `develop`，用 Unity Hub 打开仓库根目录。编辑器版本是 `6000.5.10f1`，渲染管线是 URP 17.5。[Windows 下载和启动](Docs/CloneAndRun.en.md)
+1. 用 Git LFS 拉取 `develop`，用 Unity Hub 打开仓库根目录。编辑器版本是 `6000.7.0f1`，渲染管线是 URP 17.7。[Windows 下载和启动](Docs/CloneAndRun.en.md)
 2. 打开 [MainMenu.unity](Assets/Scenes/MainMenu.unity)，点 Play，再选「单机模式」。新档可按教学提示开始。进入仓库后，从「行动」进入「就绪」，开始标准远征。
 3. 单机在同一个进程中创建客户端和服务端。服务端执行战局规则，结果写入本地档案。账号服务和 PostgreSQL 用于联网档案。[单机存档说明](Docs/SinglePlayer.md)
 

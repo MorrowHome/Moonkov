@@ -45,7 +45,7 @@ public static class TacticalAlarmHearingChecks
             RaidEnvironmentalNoise.ProjectileExplosionId(Entity.Null) == null,
             "projectile blast clues are anonymous and distinguish reused entity IDs");
 
-        var brain = (DollSingerEnemyBrain)FormatterServices.GetUninitializedObject(typeof(DollSingerEnemyBrain));
+        var brain = (DollSingerEnemyBrain)FormatterServices.GetUninitializedObject(typeof(EntityState<DollSingerEnemyBrain>));
         brain.Action = PmcAction.Scavenge; brain.CommitUntil = 90; brain.NextDecision = 90;
         Vector3 source = new Vector3(3, 0, 4);
         Check(PmcSoundClue.Hear(brain, id, source, 10) && brain.MissionAlarmId == id &&

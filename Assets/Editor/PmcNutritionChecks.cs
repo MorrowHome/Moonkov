@@ -33,7 +33,7 @@ public static class PmcNutritionChecks
             inventory.Validate() == InventoryError.None, "the full ordinary loadout fits real supplies and weight limits");
         var health = new PredictedPlayerGhost(); RaidHealth.Initialize(ref health);
         PmcProtectionLoadout.Initialize(ref health, inventory);
-        var brain = (DollSingerEnemyBrain)FormatterServices.GetUninitializedObject(typeof(DollSingerEnemyBrain));
+        var brain = (DollSingerEnemyBrain)FormatterServices.GetUninitializedObject(typeof(EntityState<DollSingerEnemyBrain>));
         brain.Inventory = inventory; brain.Action = PmcAction.Scavenge; brain.LastDamage = -100;
         Check(!PmcNutrition.Low(health, PmcNutrition.UseThreshold) && !PmcNutrition.NeedsDeparture(health, inventory),
             "a supplied, fully nourished raider does not need an action or departure");
@@ -182,7 +182,7 @@ public static class PmcNutritionChecks
         Check(wrapped.ConsumableUseSequence == 1 && MoonkovPlayerAudio.NewTick(wrapped.ConsumableUseSequence, ref previous) &&
             !MoonkovPlayerAudio.NewTick(wrapped.ConsumableUseSequence, ref previous), "wrapped or replayed sound sequences behave correctly");
         var silent = new PredictedPlayerGhost(); RaidHealth.Initialize(ref silent);
-        var idle = (DollSingerEnemyBrain)FormatterServices.GetUninitializedObject(typeof(DollSingerEnemyBrain));
+        var idle = (DollSingerEnemyBrain)FormatterServices.GetUninitializedObject(typeof(EntityState<DollSingerEnemyBrain>));
         idle.Inventory = InventoryGraph.Create(false);
         PmcNutrition.Advance(idle, ref silent, Vector3.zero, true, 1);
         Check(silent.ConsumableUseSequence == 0 && idle.NutritionUntil == 0, "a rejected use produces no sound");
@@ -207,7 +207,7 @@ public static class PmcNutritionChecks
             health.Energy = 20 + random.Next(16); health.Hydration = 20 + random.Next(16);
             health.Oxygen = 10 + random.Next(26); health.Satiety = 0;
             string suitId = inventory.Equipped("Helmet").Id;
-            var brain = (DollSingerEnemyBrain)FormatterServices.GetUninitializedObject(typeof(DollSingerEnemyBrain));
+            var brain = (DollSingerEnemyBrain)FormatterServices.GetUninitializedObject(typeof(EntityState<DollSingerEnemyBrain>));
             var status = new TacticalServerWorld.Status();
             brain.Inventory = inventory; brain.Action = PmcAction.Scavenge; brain.LastDamage = -100;
             brain.LastHealth = health.CurrentHealth; brain.SelfStatus = brain.ObservedSelfStatus = status;

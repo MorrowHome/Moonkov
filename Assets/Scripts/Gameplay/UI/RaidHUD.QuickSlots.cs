@@ -486,7 +486,7 @@ namespace Unity.MP_FPS {
             if (!TryGetLocalPlayerEntity(out var entity)) return false;
             var em = m_World.EntityManager;
             if (!em.HasComponent<GhostGameObjectLink>(entity)) return false;
-            var root = em.GetComponentObject<GhostGameObjectLink>(entity).LinkedInstance;
+            var root = em.GetComponentData<GhostGameObjectLink>(entity).LinkedInstance;
             if (!root) return false;
             // 使用与服务器相同的角色视点和控制朝向。
             // 第三人称相机偏移不能改变操作距离、视线或判断落地的结果。

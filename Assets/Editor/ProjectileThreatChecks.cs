@@ -4,7 +4,7 @@ using Unity.Core;
 using Unity.Entities;
 using Unity.MP_FPS;
 using Unity.MP_FPS.Inventory;
-using Unity.NetCode;
+using Unity.Netcode;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -32,7 +32,7 @@ public static partial class AlienEnemyChecks
             var target = Humanoid(holder.transform, world, origin + new Vector3(1.2f, 0, 10), true, 102);
             var brain = new DollSingerEnemyBrain { Inventory = InventoryGraph.Create(false, false),
                 Random = new Unity.Mathematics.Random(137), Seed = 1, Action = PmcAction.Scavenge };
-            manager.AddComponentObject(target.LinkedEntity, brain);
+            manager.AddState(target.LinkedEntity, brain);
             manager.AddComponent<Simulate>(attacker.LinkedEntity);
             var source = new ClashDamageSource { NetworkId = 101 };
             int players = LayerMask.GetMask("ServerPlayer"), walls = LayerMask.GetMask("Default", "Ground");

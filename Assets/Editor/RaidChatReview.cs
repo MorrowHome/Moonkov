@@ -5,7 +5,8 @@ using System.Reflection;
 using System.Runtime.Serialization;
 using Unity.Collections;
 using Unity.Entities;
-using Unity.NetCode;
+using Unity.Netcode;
+using Unity.Netcode.NetcodeTime;
 using Unity.Mathematics;
 using UnityEngine.InputSystem.LowLevel;
 using Unity.MP_FPS;
@@ -131,10 +132,10 @@ public sealed class RaidChatReview : EditorWindow
             var neutral=em.GetComponentData<ClientMovementInput>(input).PlayerInput;
             if(neutral.Shoot||math.lengthsq(neutral.MoveInput)>0)throw new InvalidOperationException("Chat leaked player movement/fire.");
             sender.Update();
-            em.GetBuffer<ClientCommandInput>(input).GetDataAtTick(new NetworkTick(5),out var command);
+            CommandDataUtility.GetDataAtTick(            em.GetBuffer<ClientCommandInput>(input), new NetworkTick(5),out var command);
             if(command.PlayerInput.Shoot||math.lengthsq(command.PlayerInput.MoveInput)>0)throw new InvalidOperationException("Current-tick command retained fire.");
             em.SetComponentData(time,new NetworkTime{ServerTick=new NetworkTick(6)});sender.Update();
-            em.GetBuffer<ClientCommandInput>(input).GetDataAtTick(new NetworkTick(6),out command);
+            CommandDataUtility.GetDataAtTick(            em.GetBuffer<ClientCommandInput>(input), new NetworkTick(6),out command);
             if(command.PlayerInput.Shoot)throw new InvalidOperationException("Buffered shot survived into next tick.");
             // Composition callbacks and native key events share the same view guard.
             var composition=typeof(RaidChatView).GetMethod("Composition",hidden);

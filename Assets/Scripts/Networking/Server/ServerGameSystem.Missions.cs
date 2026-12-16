@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
-using Unity.NetCode;
+using Unity.Netcode;
 using Unity.Transforms;
 using UnityEngine;
 using UnityEngine.AI;
@@ -12,7 +12,7 @@ using Unity.MP_FPS.Inventory;
 using Unity.MP_FPS.Missions;
 
 namespace Unity.MP_FPS {
-    public sealed class RaidMissionWorld : IComponentData {
+    public sealed class RaidMissionWorld {
         public sealed class Actor {
             public int RaidId, Node = -1;
             public string Key;
@@ -90,14 +90,14 @@ namespace Unity.MP_FPS {
         // 服用补给、搜刮等动作共用双手。切换它们时显式撤掉还在进行的任务交互，让进度和取消原因一起更新。
         private void CancelManualMission(ref SystemState state, Entity connection, string reason) {
             var context =
-                state.EntityManager.GetComponentObject<RaidMissionWorld>(SystemAPI.GetSingletonEntity<RaidLootWorld>());
+                state.EntityManager.GetState<RaidMissionWorld>(SystemAPI.GetSingletonEntity<RaidLootWorld>());
             if (context.Operation == null || !context.Actors.TryGetValue(connection, out var actor) || actor.Node < 0)
                 return;
             context.Operation.Cancel(actor.Key);
             actor.Node = -1;
             actor.Result = MissionActionResult.Invalid;
             context.NextSend = 0;
-            if (state.EntityManager.HasComponent<RaidInventoryState>(connection)) {
+            if (state.EntityManager.HasComponent<EntityState<RaidInventoryState>>(connection)) {
                 var inventory = GetRaidInventory(ref state, connection);
                 inventory.ActionFeedback = reason;
                 inventory.LastSentVersion = -1;
@@ -109,7 +109,7 @@ namespace Unity.MP_FPS {
             var site = RaidMissionSite.Active;
             if (!site) return;
             var context =
-                state.EntityManager.GetComponentObject<RaidMissionWorld>(SystemAPI.GetSingletonEntity<RaidLootWorld>());
+                state.EntityManager.GetState<RaidMissionWorld>(SystemAPI.GetSingletonEntity<RaidLootWorld>());
             double now = SystemAPI.Time.ElapsedTime;
             if (context.Site != site) {
                 context.Site = site;
@@ -246,7 +246,7 @@ namespace Unity.MP_FPS {
                         pair.Value.Node = -1;
                         pair.Value.Result = MissionActionResult.Invalid;
                         if (SystemAPI.Exists(pair.Key) &&
-                            state.EntityManager.HasComponent<RaidInventoryState>(pair.Key)) {
+                            state.EntityManager.HasComponent<EntityState<RaidInventoryState>>(pair.Key)) {
                             var inventory = GetRaidInventory(ref state, pair.Key);
                             inventory.ActionFeedback = "任务操作中断：受击、使用武器、转开视线、离开范围或战局结束。";
                             inventory.LastSentVersion = -1;
@@ -290,7 +290,7 @@ namespace Unity.MP_FPS {
                     SaveState = session.ValueRO.SaveState, BackendSupported = context.BackendCompatible
                 };
                 AddCampaignSnapshot(ref state, context, connection, session.ValueRO, ref snapshot);
-                if (state.EntityManager.HasComponent<RaidInventoryState>(connection)) {
+                if (state.EntityManager.HasComponent<EntityState<RaidInventoryState>>(connection)) {
                     var inventory = GetRaidInventory(ref state, connection);
                     snapshot.MissionFirstsBefore = inventory.MissionFirstsBefore;
                     snapshot.MissionFirstsSaved = inventory.MissionFirstsSaved;
@@ -345,9 +345,9 @@ namespace Unity.MP_FPS {
             foreach (var (pose, health, entity) in SystemAPI.Query<RefRO<LocalTransform>, RefRO<PredictedPlayerGhost>>()
                          .WithAll<DollSingerEnemy, Simulate>().WithNone<ClashBot>().WithEntityAccess()) {
                 if (health.ValueRO.CurrentHealth <= 0 ||
-                    !state.EntityManager.HasComponent<DollSingerEnemyBrain>(entity))
+                    !state.EntityManager.HasComponent<EntityState<DollSingerEnemyBrain>>(entity))
                     continue;
-                var brain = state.EntityManager.GetComponentObject<DollSingerEnemyBrain>(entity);
+                var brain = state.EntityManager.GetState<DollSingerEnemyBrain>(entity);
                 if (brain.MissionAlarmId == operation.Id || brain.Target != Entity.Null || brain.Leaving) continue;
                 if (MissionAlarm.Audible(source, (Vector3)pose.ValueRO.Position + Vector3.up * 1.2f, range))
                     DollSingerEnemySystem.HearMissionAlarm(brain, operation.Id, position, now);
@@ -357,7 +357,7 @@ namespace Unity.MP_FPS {
                 if (health.ValueRO.CurrentHealth <= 0 ||
                     ((Vector3)pose.ValueRO.Position - source).sqrMagnitude > range * range)
                     continue;
-                var link = state.EntityManager.GetComponentObject<GhostGameObjectLink>(entity);
+                var link = state.EntityManager.GetComponentData<GhostGameObjectLink>(entity);
                 var alien = link.LinkedInstance ? link.LinkedInstance.GetComponent<ProceduralAlienEnemy>() : null;
                 if (alien && MissionAlarm.Audible(source, alien.AimPoint, range))
                     alien.HearMissionAlarm(operation.Id, position);
@@ -454,7 +454,7 @@ namespace Unity.MP_FPS {
             }
             foreach (var (session, connection) in SystemAPI.Query<RefRO<RaidSession>>().WithEntityAccess()) {
                 if (session.ValueRO.Phase != RaidPhase.Active ||
-                    !state.EntityManager.HasComponent<RaidInventoryState>(connection))
+                    !state.EntityManager.HasComponent<EntityState<RaidInventoryState>>(connection))
                     continue;
                 var inventory = GetRaidInventory(ref state, connection);
                 bool found = inventory.Graph.Items.Exists(Match);

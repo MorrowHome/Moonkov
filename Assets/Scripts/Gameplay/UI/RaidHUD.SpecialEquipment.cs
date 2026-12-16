@@ -54,7 +54,7 @@ namespace Unity.MP_FPS {
                 m_SurveyCamera = null;
                 m_SurveyActor = null;
                 if (m_World.EntityManager.HasComponent<GhostGameObjectLink>(owner)) {
-                    var link = m_World.EntityManager.GetComponentObject<GhostGameObjectLink>(owner);
+                    var link = m_World.EntityManager.GetComponentData<GhostGameObjectLink>(owner);
                     if (link.LinkedInstance &&
                         link.LinkedInstance.TryGetComponent<DollSingerNetworkPresentation>(out var presentation)) {
                         m_SurveyCamera = presentation.OwnedCamera;

@@ -2,7 +2,7 @@
 // 自己的预测角色走 PlayerPredictionSystem。
 using Unity.Collections;
 using Unity.Entities;
-using Unity.NetCode;
+using Unity.Netcode;
 using Unity.Transforms;
 
 namespace Unity.MP_FPS {
@@ -18,7 +18,7 @@ namespace Unity.MP_FPS {
                          .WithNone<PlayerControllerLink, PredictedGhost>().WithAll<GhostGameObjectLink>()
                          .WithEntityAccess()) {
                 // 网络实体可能先生成，外观稍后才链接。两者都到齐时缓存 FirstPersonController 供后续帧使用。
-                var gameObjectLink = SystemAPI.ManagedAPI.GetComponent<GhostGameObjectLink>(entity);
+                var gameObjectLink = EntityManager.GetComponentData<GhostGameObjectLink>(entity);
                 if (gameObjectLink.LinkedInstance != null)
                     // 找这个代理角色的移动控制器。
                     if (gameObjectLink.LinkedInstance.TryGetComponent<FirstPersonController>(out var controller))
@@ -31,7 +31,7 @@ namespace Unity.MP_FPS {
                          .Query<RefRW<PredictedPlayerGhost>, RefRO<LocalTransform>,
                              RefRO<PredictedPlayerControllerConsts>>().WithEntityAccess().WithNone<PredictedGhost>()
                          .WithAll<PlayerControllerLink>()) {
-                var controllerLink = SystemAPI.ManagedAPI.GetComponent<PlayerControllerLink>(entity);
+                var controllerLink = EntityManager.GetComponentData<PlayerControllerLink>(entity);
                 controllerLink.Controller.ApplyInterpolatedClientState(ref predictedGhost.ValueRW.ControllerState,
                     controllerConsts.ValueRO.ControllerConsts, transform.ValueRO, deltaTime, true);
                 // 插值处理的是画面位置，动画仍按收到的状态参数走。贴地更新给表面相关表现取数据。
@@ -45,7 +45,7 @@ namespace Unity.MP_FPS {
         protected override void OnDestroy() {
             var query = GetEntityQuery(typeof(PlayerControllerLink));
             foreach (var entity in query.ToEntityArray(Allocator.Temp)) {
-                var controllerLink = SystemAPI.ManagedAPI.GetComponent<PlayerControllerLink>(entity);
+                var controllerLink = EntityManager.GetComponentData<PlayerControllerLink>(entity);
                 controllerLink.Controller = null;
                 EntityManager.SetComponentData(entity, controllerLink);
             }

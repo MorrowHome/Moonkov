@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.MP_FPS;
-using Unity.NetCode;
+using Unity.Netcode;
 using Unity.Transforms;
 using UnityEditor;
 using UnityEngine;
@@ -28,11 +28,11 @@ public sealed class DollSingerPmcDebugger : EditorWindow
             m_Rows.Clear();
             foreach (var world in World.All)
             {
-                if (!world.IsCreated || !world.IsServer()) continue;
+                if (!world.IsCreated || !ClientServerWorldExtensions.IsServer(world)) continue;
                 var em = world.EntityManager;
-                using var query = em.CreateEntityQuery(typeof(DollSingerEnemy), typeof(DollSingerEnemyBrain), typeof(LocalTransform), typeof(PredictedPlayerGhost));
+                using var query = em.CreateEntityQuery(typeof(DollSingerEnemy), typeof(EntityState<DollSingerEnemyBrain>), typeof(LocalTransform), typeof(PredictedPlayerGhost));
                 using var enemies = query.ToEntityArray(Allocator.Temp);
-                foreach (var entity in enemies) m_Rows.Add((em.GetComponentObject<DollSingerEnemyBrain>(entity),
+                foreach (var entity in enemies) m_Rows.Add((em.GetState<DollSingerEnemyBrain>(entity),
                     em.GetComponentData<LocalTransform>(entity).Position, em.GetComponentData<PredictedPlayerGhost>(entity).CurrentHealth));
             }
         }

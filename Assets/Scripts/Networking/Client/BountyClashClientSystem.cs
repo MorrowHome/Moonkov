@@ -2,12 +2,12 @@
 using System.Collections.Generic;
 using Unity.Collections;
 using Unity.Entities;
-using Unity.NetCode;
+using Unity.Netcode;
 using UnityEngine;
 
 namespace Unity.MP_FPS {
     /// <summary>只显示服务端快照。复制到客户端的 Ghost 不用来推断敌人的位置。</summary>
-    public sealed class BountyClashClientState : IComponentData {
+    public sealed class BountyClashClientState {
         public bool ApprovalReceived, Approved, HasSnapshot;
         public string ApprovalReason;
         public ClashSnapshotRpc Snapshot;
@@ -242,11 +242,11 @@ namespace Unity.MP_FPS {
 
         protected override void OnCreate() {
             m_State = EntityManager.CreateEntity();
-            EntityManager.AddComponentObject(m_State, new BountyClashClientState());
+            EntityManager.AddState(m_State, new BountyClashClientState());
         }
 
         protected override void OnUpdate() {
-            var data = EntityManager.GetComponentObject<BountyClashClientState>(m_State);
+            var data = EntityManager.GetState<BountyClashClientState>(m_State);
             using var ecb = new EntityCommandBuffer(Allocator.Temp);
             foreach (var (rpc, received, entity) in SystemAPI
                          .Query<RefRO<ClashJoinAcceptedRpc>, RefRW<ReceiveRpcCommandRequest>>().WithEntityAccess()) {

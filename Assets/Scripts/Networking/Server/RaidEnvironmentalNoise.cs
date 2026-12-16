@@ -1,7 +1,7 @@
 using Unity.Entities;
 using Unity.Collections;
 using Unity.Mathematics;
-using Unity.NetCode;
+using Unity.Netcode;
 using Unity.Transforms;
 using Unity.MP_FPS.Missions;
 using UnityEngine;
@@ -71,11 +71,11 @@ namespace Unity.MP_FPS {
             using var actors = humans.ToEntityArray(Allocator.Temp);
             foreach (var entity in actors) {
                 if (manager.GetComponentData<PredictedPlayerGhost>(entity).CurrentHealth <= 0 ||
-                    !manager.HasComponent<DollSingerEnemyBrain>(entity))
+                    !manager.HasComponent<EntityState<DollSingerEnemyBrain>>(entity))
                     continue;
-                var link = manager.GetComponentObject<GhostGameObjectLink>(entity);
+                var link = manager.GetComponentData<GhostGameObjectLink>(entity);
                 if (!link.LinkedInstance || link.LinkedInstance.gameObject.scene.GetPhysicsScene() != scene) continue;
-                var brain = manager.GetComponentObject<DollSingerEnemyBrain>(entity);
+                var brain = manager.GetState<DollSingerEnemyBrain>(entity);
                 var listener = (Vector3)manager.GetComponentData<LocalTransform>(entity).Position + Vector3.up * 1.2f;
                 if (brain.Target != Entity.Null || brain.Leaving ||
                     !TacticalAlarmHearing.Audible(scene, source, listener, ExplosionRange))
@@ -96,7 +96,7 @@ namespace Unity.MP_FPS {
                         ((Vector3)manager.GetComponentData<LocalTransform>(entity).Position - source).sqrMagnitude,
                         false, ExplosionRange))
                     continue;
-                var link = manager.GetComponentObject<GhostGameObjectLink>(entity);
+                var link = manager.GetComponentData<GhostGameObjectLink>(entity);
                 if (!link.LinkedInstance || link.LinkedInstance.gameObject.scene.GetPhysicsScene() != scene) continue;
                 var alien = link.LinkedInstance.GetComponent<ProceduralAlienEnemy>();
                 if (alien && TacticalAlarmHearing.Audible(scene, source, alien.AimPoint, ExplosionRange))

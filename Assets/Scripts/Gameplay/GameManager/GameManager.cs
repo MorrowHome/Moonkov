@@ -5,7 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Unity.Entities;
 using Unity.GhostBridge;
-using Unity.NetCode;
+using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -313,13 +313,13 @@ namespace Unity.MP_FPS {
         public static void ConfigureRaidMode(World world) { RaidWorldBootstrap.ConfigureRaidMode(world); }
 
         private static async Task WaitForModeApprovalAsync(World world, CancellationToken cancellationToken) {
-            using var query = world.EntityManager.CreateEntityQuery(typeof(BountyClashClientState));
+            using var query = world.EntityManager.CreateEntityQuery(typeof(EntityState<BountyClashClientState>));
             double started = Time.realtimeSinceStartupAsDouble;
             while (true) {
                 CheckLoadingConnection(started, "Server did not confirm the selected game mode.");
                 if (!query.IsEmptyIgnoreFilter) {
                     var state =
-                        world.EntityManager.GetComponentObject<BountyClashClientState>(query.GetSingletonEntity());
+                        world.EntityManager.GetState<BountyClashClientState>(query.GetSingletonEntity());
                     // 客户端收到批准或拒绝都能结束等待。拒绝把理由上抛给入场流程，避免继续等一个永远不会开始的比赛。
                     if (state.ApprovalReceived) {
                         if (!state.Approved) throw new InvalidOperationException(state.ApprovalReason);

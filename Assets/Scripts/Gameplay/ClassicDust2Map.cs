@@ -4,7 +4,7 @@ using System.Linq;
 using Unity.Transforms;
 using UnityEngine;
 using UnityEngine.AI;
-using Unity.NetCode;
+using Unity.Netcode;
 
 namespace Unity.MP_FPS {
     [DisallowMultipleComponent]

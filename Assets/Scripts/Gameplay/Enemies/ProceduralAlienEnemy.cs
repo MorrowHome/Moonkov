@@ -6,7 +6,7 @@ using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
 using Unity.MP_FPS.SpiderLab;
-using Unity.NetCode;
+using Unity.Netcode;
 using Unity.Transforms;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -162,7 +162,7 @@ namespace Unity.MP_FPS {
                 !manager.HasComponent<GhostGameObjectLink>(entity) ||
                 manager.GetComponentData<PredictedPlayerGhost>(entity).CurrentHealth <= 0)
                 return false;
-            var link = manager.GetComponentObject<GhostGameObjectLink>(entity);
+            var link = manager.GetComponentData<GhostGameObjectLink>(entity);
             return link.LinkedInstance && link.LinkedInstance.GetComponent<PlayerGhost>();
         }
 
@@ -234,16 +234,16 @@ namespace Unity.MP_FPS {
             using var query = manager.CreateEntityQuery(typeof(PredictedPlayerGhost), typeof(LocalTransform),
                 typeof(GhostGameObjectLink));
             using var entities = query.ToEntityArray(Allocator.Temp);
-            using var smokeQuery = manager.CreateEntityQuery(typeof(TacticalServerWorld));
+            using var smokeQuery = manager.CreateEntityQuery(typeof(EntityState<TacticalServerWorld>));
             var smokeWorld = smokeQuery.IsEmptyIgnoreFilter
                 ? null
-                : manager.GetComponentObject<TacticalServerWorld>(smokeQuery.GetSingletonEntity());
+                : manager.GetState<TacticalServerWorld>(smokeQuery.GetSingletonEntity());
             float sightScale =
                 HaloLightGlareRules.SightScale(ReadGhostComponentData<PredictedPlayerGhost>().HaloLightGlare);
             float best = float.MaxValue;
             foreach (var entity in entities) {
                 if (!IsLivingHumanoid(manager, entity)) continue;
-                var root = manager.GetComponentObject<GhostGameObjectLink>(entity).LinkedInstance;
+                var root = manager.GetComponentData<GhostGameObjectLink>(entity).LinkedInstance;
                 var point = (Vector3)manager.GetComponentData<LocalTransform>(entity).Position + Vector3.up * 1.0f;
                 float distance = Vector3.Distance(AimPoint, point);
                 var health = manager.GetComponentData<PredictedPlayerGhost>(entity);
@@ -381,7 +381,7 @@ namespace Unity.MP_FPS {
             UnityEngine.Physics.SyncTransforms();
             var manager = GhostGameObject.EntityManager;
             if (!IsLivingHumanoid(manager, m_Target)) return;
-            var root = manager.GetComponentObject<GhostGameObjectLink>(m_Target).LinkedInstance;
+            var root = manager.GetComponentData<GhostGameObjectLink>(m_Target).LinkedInstance;
             var point = ContactPoint(m_Target);
             if (Vector3.Distance(AimPoint, point) > profile.AttackReach * m_Body.Scale + .5f ||
                 !ClearSight(AimPoint + m_Body.Motor.Current.Up * .12f, point, root.transform))
@@ -398,7 +398,7 @@ namespace Unity.MP_FPS {
 
         private Vector3 ContactPoint(Entity target) {
             var manager = GhostGameObject.EntityManager;
-            var root = manager.GetComponentObject<GhostGameObjectLink>(target).LinkedInstance;
+            var root = manager.GetComponentData<GhostGameObjectLink>(target).LinkedInstance;
             var player = root.GetComponent<PlayerGhost>();
             return player && player.Controller && player.Controller.CharacterController
                 ? player.Controller.CharacterController.ClosestPoint(AimPoint)

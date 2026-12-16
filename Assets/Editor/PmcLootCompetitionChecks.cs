@@ -129,7 +129,7 @@ public static class PmcLootCompetitionChecks
         Check(cache.Count("mooncore_fragment") == 2 && cache.Find(nested.Id) != null && inventory.Count("mooncore_fragment", true) == 0,
             "PMC cannot remove unique mission items directly or inside a bag");
 
-        var searching = (DollSingerEnemyBrain)FormatterServices.GetUninitializedObject(typeof(DollSingerEnemyBrain));
+        var searching = (DollSingerEnemyBrain)FormatterServices.GetUninitializedObject(typeof(EntityState<DollSingerEnemyBrain>));
         searching.Action = PmcAction.Scavenge; searching.Cache = 4; searching.LootUntil = 20;
         Check(PmcLootRules.SearchingCache(searching) && !PmcLootRules.SearchingCache(null),
             "an active ordinary PMC search protects its selected cache");

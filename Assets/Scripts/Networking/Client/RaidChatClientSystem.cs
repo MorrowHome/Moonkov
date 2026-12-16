@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using Unity.Collections;
 using Unity.Entities;
-using Unity.NetCode;
+using Unity.Netcode;
 
 namespace Unity.MP_FPS {
     [WorldSystemFilter(WorldSystemFilterFlags.ClientSimulation)]
@@ -13,12 +13,12 @@ namespace Unity.MP_FPS {
 
         protected override void OnCreate() {
             m_State = EntityManager.CreateEntity();
-            EntityManager.AddComponentObject(m_State, new RaidChatClientState());
+            EntityManager.AddState(m_State, new RaidChatClientState());
             m_Connections = GetEntityQuery(typeof(NetworkId), typeof(NetworkStreamInGame));
         }
 
         protected override void OnUpdate() {
-            var data = EntityManager.GetComponentObject<RaidChatClientState>(m_State);
+            var data = EntityManager.GetState<RaidChatClientState>(m_State);
             // 清楚知道哪个实体是本局的已入场连接时才收聊天。切换战局或断开期间，旧连接来的消息会被丢弃。
             var connection = m_Connections.CalculateEntityCount() == 1
                 ? m_Connections.GetSingletonEntity()

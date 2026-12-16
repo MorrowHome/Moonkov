@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using Unity.Entities;
 using Unity.Collections;
 using Unity.Mathematics;
-using Unity.NetCode;
+using Unity.Netcode;
 using Unity.Transforms;
 using Unity.MP_FPS.Inventory;
 using Unity.MP_FPS.Missions;
@@ -58,7 +58,7 @@ namespace Unity.MP_FPS {
                 return;
             foreach (var victim in world.Victims) {
                 if (!TacticalCanBeHurt(ref state, victim)) continue;
-                var link = state.EntityManager.GetComponentObject<GhostGameObjectLink>(victim).LinkedInstance;
+                var link = state.EntityManager.GetComponentData<GhostGameObjectLink>(victim).LinkedInstance;
                 if (!link || link.gameObject.scene.GetPhysicsScene() != obj.Scene) continue;
                 var point = link.transform.position + Vector3.up * .8f;
                 float damage =
@@ -102,7 +102,7 @@ namespace Unity.MP_FPS {
                 if (health.CurrentHealth <= 0 || (health.ClashEnabled && health.ClashLife != ClashLife.Alive) ||
                     BountyClashDamage.TeamProtected(manager, victim, obj.Source))
                     continue;
-                var root = manager.GetComponentObject<GhostGameObjectLink>(victim).LinkedInstance;
+                var root = manager.GetComponentData<GhostGameObjectLink>(victim).LinkedInstance;
                 if (!root || root.gameObject.scene.GetPhysicsScene() != obj.Scene) continue;
                 var eye = TacticalEye(root);
                 var forward = TacticalDirection(health);
@@ -142,7 +142,7 @@ namespace Unity.MP_FPS {
                 return;
             foreach (var victim in world.Victims) {
                 if (!TacticalCanBeHurt(ref state, victim)) continue;
-                var root = state.EntityManager.GetComponentObject<GhostGameObjectLink>(victim).LinkedInstance;
+                var root = state.EntityManager.GetComponentData<GhostGameObjectLink>(victim).LinkedInstance;
                 if (!root) continue;
                 var pos = root.transform.position;
                 if (!TacticalWithin(obj, pos, 0, root.gameObject.scene.GetPhysicsScene(), root.transform)) continue;
@@ -201,12 +201,12 @@ namespace Unity.MP_FPS {
                          .WithAll<DollSingerEnemy, GhostGameObjectLink, Simulate>().WithNone<ClashBot>()
                          .WithEntityAccess()) {
                 if (health.ValueRO.CurrentHealth <= 0 ||
-                    !state.EntityManager.HasComponent<DollSingerEnemyBrain>(entity))
+                    !state.EntityManager.HasComponent<EntityState<DollSingerEnemyBrain>>(entity))
                     continue;
-                var link = state.EntityManager.GetComponentObject<GhostGameObjectLink>(entity);
+                var link = state.EntityManager.GetComponentData<GhostGameObjectLink>(entity);
                 if (!link.LinkedInstance || link.LinkedInstance.gameObject.scene.GetPhysicsScene() != alarm.Scene)
                     continue;
-                var brain = state.EntityManager.GetComponentObject<DollSingerEnemyBrain>(entity);
+                var brain = state.EntityManager.GetState<DollSingerEnemyBrain>(entity);
                 if (brain.Target != Entity.Null || brain.Leaving || !TacticalAlarmHearing.Audible(alarm.Scene, source,
                         (Vector3)pose.ValueRO.Position + Vector3.up * 1.2f))
                     continue;
@@ -217,7 +217,7 @@ namespace Unity.MP_FPS {
                 if (health.ValueRO.CurrentHealth <= 0 ||
                     !TacticalAlarmHearing.WithinRange(((Vector3)pose.ValueRO.Position - source).sqrMagnitude, false))
                     continue;
-                var link = state.EntityManager.GetComponentObject<GhostGameObjectLink>(entity);
+                var link = state.EntityManager.GetComponentData<GhostGameObjectLink>(entity);
                 if (!link.LinkedInstance || link.LinkedInstance.gameObject.scene.GetPhysicsScene() != alarm.Scene)
                     continue;
                 var alien = link.LinkedInstance.GetComponent<ProceduralAlienEnemy>();
@@ -280,7 +280,7 @@ namespace Unity.MP_FPS {
                     // 处理伤口的绷带不应该因该伤口本身继续流血被打断。新攻击、火和毒气仍会打断。
                     if (status.Fire <= now && status.Poison <= now) {
                         var connection = FindTacticalConnection(ref state, victim);
-                        if (state.EntityManager.HasComponent<RaidInventoryState>(connection)) {
+                        if (state.EntityManager.HasComponent<EntityState<RaidInventoryState>>(connection)) {
                             var inventory = GetRaidInventory(ref state, connection);
                             if (inventory.MedicalItemId != null && !inventory.MedicalIsConsumable &&
                                 ConsumableCatalog.StopsBleeding(inventory.Graph.Find(inventory.MedicalItemId)?.Code) &&

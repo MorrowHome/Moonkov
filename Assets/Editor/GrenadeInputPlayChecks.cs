@@ -7,7 +7,7 @@ using Unity.Collections;
 using Unity.Entities;
 using Unity.MP_FPS;
 using Unity.MP_FPS.DollSinger;
-using Unity.NetCode;
+using Unity.Netcode;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -37,9 +37,9 @@ public static class GrenadeInputPlayChecks
         using var players=em.CreateEntityQuery(typeof(PredictedPlayerGhost),typeof(GhostOwnerIsLocal));
         Entity player;using(var owned=players.ToEntityArray(Allocator.Temp))
         {Check(owned.Length==1,"Exactly one local fixture character");player=owned[0];}
-        using var inventories=em.CreateEntityQuery(typeof(RaidInventoryClientState));var inventory=em.GetComponentObject<RaidInventoryClientState>(inventories.GetSingletonEntity());
+        using var inventories=em.CreateEntityQuery(typeof(EntityState<RaidInventoryClientState>));var inventory=em.GetState<RaidInventoryClientState>(inventories.GetSingletonEntity());
         var hud=BountyClashUIFixture.Hud;var input=BountyClashUIFixture.Input;
-        var bridge=em.GetComponentObject<GhostGameObjectLink>(player).LinkedInstance;
+        var bridge=em.GetComponentData<GhostGameObjectLink>(player).LinkedInstance;
         var presentation=bridge.GetComponent<DollSingerNetworkPresentation>();
         var hands=bridge.GetComponentInChildren<GrenadePresentation>(true);
         var view=bridge.GetComponentInChildren<DollSingerView>(true);

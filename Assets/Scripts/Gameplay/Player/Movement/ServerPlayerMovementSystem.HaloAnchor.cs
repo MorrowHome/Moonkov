@@ -68,7 +68,7 @@ namespace Unity.MP_FPS {
             out float3 point) {
             point = default;
             if (!EntityManager.HasComponent<GhostGameObjectLink>(actor)) return false;
-            var link = EntityManager.GetComponentObject<GhostGameObjectLink>(actor);
+            var link = EntityManager.GetComponentData<GhostGameObjectLink>(actor);
             if (!link.LinkedInstance) return false;
             var physics = link.LinkedInstance.gameObject.scene.GetPhysicsScene();
             Vector3 from = HaloTransferRules.Anchor(state), delta = (Vector3)input.AimPoint - from;

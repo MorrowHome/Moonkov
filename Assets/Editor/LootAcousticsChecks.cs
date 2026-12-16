@@ -4,7 +4,7 @@ using System.Reflection;
 using Unity.Entities;
 using Unity.MP_FPS;
 using Unity.MP_FPS.Inventory;
-using Unity.NetCode;
+using Unity.Netcode;
 using Unity.Transforms;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -202,7 +202,7 @@ public static partial class AlienEnemyChecks
                 Check(((PredictedPlayerGhost)args[1]).LootSearchSequence == 1, "An out-of-range PMC produced a search sound.");
 
                 var lootEntity = manager.CreateEntity(typeof(RaidLootWorld));
-                var containers = new RaidLootContainers(); containers.Initialize(1); manager.AddComponentObject(lootEntity, containers);
+                var containers = new RaidLootContainers(); containers.Initialize(1); manager.AddState(lootEntity, containers);
                 var sharedCache = containers.Containers[0];
                 sharedCache.Items.RemoveAll(item => InventoryCatalog.Get(item.Code).Kind != ItemKind.Root); sharedCache.Version++;
                 Check(sharedCache.AddSupply("data_drive", 1, LootInventoryExchange.Root, true) == InventoryError.None,

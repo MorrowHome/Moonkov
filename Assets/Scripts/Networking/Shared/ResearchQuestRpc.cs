@@ -1,7 +1,7 @@
 // MOONRAT 局内任务的同步数据。客户端用 Hold 消息表达正在操作哪台设备，服务端发本局证据、进度与提示给任务界面。
 using Unity.Collections;
 using Unity.Entities;
-using Unity.NetCode;
+using Unity.Netcode;
 
 namespace Unity.MP_FPS {
     // 地图设备用稳定枚举对应真实锚点。HUD、按住交互的请求和需要设备的位掩码共同用这个编号。

@@ -15,7 +15,7 @@ using Unity.Entities;
 using Unity.Mathematics;
 using Unity.MP_FPS;
 using Unity.MP_FPS.Inventory;
-using Unity.NetCode;
+using Unity.Netcode;
 using Unity.Networking.Transport;
 using Unity.Transforms;
 using UnityEditor;
@@ -30,9 +30,9 @@ public static class BountyClashTransportChecks
 {
     private sealed class Drivers:INetworkStreamDriverConstructor
     {
-        public void CreateClientDriver(World w,ref NetworkDriverStore store,NetDebug debug)
+        public void CreateClientDriver(NetcodeWorld w,ref NetworkDriverStore store,NetDebug debug)
         {var d=new NetworkDriverStore.NetworkDriverInstance{driver=NetworkDriver.Create(new UDPNetworkInterface())};DefaultDriverBuilder.CreateClientPipelines(ref d);store.RegisterDriver(TransportType.Socket,d);}
-        public void CreateServerDriver(World w,ref NetworkDriverStore store,NetDebug debug)
+        public void CreateServerDriver(NetcodeWorld w,ref NetworkDriverStore store,NetDebug debug)
         {var d=new NetworkDriverStore.NetworkDriverInstance{driver=NetworkDriver.Create(new UDPNetworkInterface())};DefaultDriverBuilder.CreateServerPipelines(ref d);store.RegisterDriver(TransportType.Socket,d);}
     }
     // Forward to the real loopback backend, but hold one successful settlement
@@ -124,7 +124,7 @@ public static class BountyClashTransportChecks
             // Create a private outbox for this run; never open the user's configured receipt directory.
             string scratch=Path.Combine(Path.GetDirectoryName(serverConfig),"udp-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(scratch);
             config["OutboxDirectory"]=Path.Combine(scratch,"outbox");string privateConfig=Path.Combine(scratch,"server.json");File.WriteAllText(privateConfig,config.ToString());
-            persistence=new RaidPersistenceContext(privateConfig,delayedAck);em.AddComponentObject(persistenceEntity,persistence);
+            persistence=new RaidPersistenceContext(privateConfig,delayedAck);em.AddState(persistenceEntity,persistence);
             em.CreateEntity(typeof(RaidModeState));using(var q=em.CreateEntityQuery(typeof(RaidModeState)))em.SetComponentData(q.GetSingletonEntity(),new RaidModeState{Mode=RaidGameMode.BountyClash,RulesVersion=1});
             var playerPrefab=em.CreateEntity(typeof(Prefab),typeof(GhostOwner),typeof(PredictedPlayerGhost),typeof(LocalTransform),typeof(GhostGameObjectGuid),typeof(PlayerGhost.PlayerData));
             var inputPrefab=em.CreateEntity(typeof(Prefab),typeof(GhostOwner),typeof(PredictedClientInput),typeof(PlayerCommandTarget));
@@ -165,7 +165,7 @@ public static class BountyClashTransportChecks
             Pump(()=>persistence.ClashSupported);
             string tokenA=Register("a"),tokenC=Register("c"),tokenB=Register("b");
             var a=Connect("Clash UDP A",tokenA);var c=Connect("Clash UDP teammate",tokenC);var b=Connect("Clash UDP enemy",tokenB);
-            BountyClashWorld WorldState()=>em.GetComponentObject<BountyClashWorld>(One<RaidLootWorld>(server));
+            BountyClashWorld WorldState()=>em.GetState<BountyClashWorld>(One<RaidLootWorld>(server));
             Pump(()=>WorldState().Match?.Players.Count==3);
             var world=WorldState();var match=world.Match;
             ClashParticipant Person(World w)=>match.Players.Values.Single(p=>p.NetworkId==w.EntityManager.GetComponentData<NetworkId>(One<NetworkId>(w)).Value);
@@ -256,7 +256,7 @@ public static class BountyClashTransportChecks
             Check(secondRaid==firstRaid+1,"second shared match increments personal RaidId");
             float nextHealth=em.GetComponentData<PredictedPlayerGhost>(Player(pc)).CurrentHealth;
             Check(BountyClashDamage.Apply(server,Player(pc),releasedSource,BodyPart.Chest,10,14,RaidDamageKind.Bullet)==0&&em.GetComponentData<PredictedPlayerGhost>(Player(pc)).CurrentHealth==nextHealth,"previous-epoch released attack cannot damage the next match");
-            var inventory=em.GetComponentObject<RaidInventoryState>(world.Connections[pb.Id]);uint beforeRequest=inventory.RequestId;
+            var inventory=em.GetState<RaidInventoryState>(world.Connections[pb.Id]);uint beforeRequest=inventory.RequestId;
             Send(b,new RaidActionCancelRpc{RaidId=firstRaid,RequestId=beforeRequest+1});for(int i=0;i<25;i++)Tick();
             Check(inventory.RequestId==beforeRequest,"previous-match inventory RPC rejected over UDP");
             Send(b,new RaidActionCancelRpc{RaidId=secondRaid,RequestId=beforeRequest+2});Pump(()=>inventory.RequestId==beforeRequest+2);
@@ -273,5 +273,5 @@ public static class BountyClashTransportChecks
             Directory.CreateDirectory("Library/BuildValidation/BountyClash");File.WriteAllLines("Library/BuildValidation/BountyClash/adapter-udp.txt",report);
         }
     }
-    private static RaidLootContainers Loot(EntityManager em){using var q=em.CreateEntityQuery(typeof(RaidLootWorld));return em.GetComponentObject<RaidLootContainers>(q.GetSingletonEntity());}
+    private static RaidLootContainers Loot(EntityManager em){using var q=em.CreateEntityQuery(typeof(RaidLootWorld));return em.GetState<RaidLootContainers>(q.GetSingletonEntity());}
 }

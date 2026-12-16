@@ -8,7 +8,7 @@ using System;
 using System.Collections.Generic;
 using Unity.Collections;
 using Unity.Entities;
-using Unity.NetCode;
+using Unity.Netcode;
 using Unity.Transforms;
 using UnityEngine;
 using UnityEngine.Jobs;
@@ -16,17 +16,18 @@ using Hash128 = Unity.Entities.Hash128;
 using Object = UnityEngine.Object;
 
 // 正常的数据先随 Ghost 一起移除，这个关联还能留给清理系统。它记着那只场景物体在哪儿，可以在实体退场后销毁。
-public class GhostGameObjectLink : ICleanupComponentData {
-    public GhostGameObject LinkedInstance;
+public struct GhostGameObjectLink : ICleanupComponentData {
+    private UnityObjectRef<GhostGameObject> reference;
+    public GhostGameObject LinkedInstance { get => reference.Value; set => reference = value; }
 }
 
 // 给还在等待激活条件的 Ghost 加上这个标记。
-public class GhostGameObjectDeferredActivation : ICleanupComponentData {
+public struct GhostGameObjectDeferredActivation : ICleanupComponentData {
 }
 
 // 每个已激活的 Ghost 都有这个标记，标记销毁后会自动移除。
 // 这一步有时早于场景物体实际销毁。
-public class GhostGameObjectActive : IComponentData {
+public struct GhostGameObjectActive : IComponentData {
 }
 
 public enum ComponentStripBehaviour {
@@ -98,7 +99,7 @@ public partial class GhostGameObjectLifetimeSystem : ClientServerSingletonSystem
         CompleteKnownTransformJobs();
         var query = GetEntityQuery(typeof(GhostGameObjectLink));
         foreach (var entity in query.ToEntityArray(Allocator.Temp)) {
-            var ghostLink = SystemAPI.ManagedAPI.GetComponent<GhostGameObjectLink>(entity);
+            var ghostLink = EntityManager.GetComponentData<GhostGameObjectLink>(entity);
             ghostLink.LinkedInstance = null;
             EntityManager.SetComponentData(entity, ghostLink);
         }
@@ -109,8 +110,8 @@ public partial class GhostGameObjectLifetimeSystem : ClientServerSingletonSystem
 
     protected override void OnUpdate() {
         CompleteTransformJobs();
-        bool isClient = World.IsClient();
-        bool isServer = World.IsServer();
+        bool isClient = ClientServerWorldExtensions.IsClient(World);
+        bool isServer = ClientServerWorldExtensions.IsServer(World);
         int networkId = isClient ? SystemAPI.GetSingleton<NetworkId>().Value : 0;
         var prefabSystem = GhostEntityPrefabSystem.Instance(World);
         // 进图期间先等预制件登记和管理器生成器。有了这两样，才开始给新到的 Ghost 建场景对应物件。
@@ -220,7 +221,7 @@ public partial class GhostGameObjectLifetimeSystem : ClientServerSingletonSystem
             // 先逐帧接好管理器和玩家，依赖满足后再放行其余对象。
             foreach (var entity in deferredGhostsQuery.ToEntityArray(Allocator.Temp)) {
                 var ghostGuid = SystemAPI.GetComponent<GhostGameObjectGuid>(entity);
-                var link = SystemAPI.ManagedAPI.GetComponent<GhostGameObjectLink>(entity);
+                var link = EntityManager.GetComponentData<GhostGameObjectLink>(entity);
                 var ghostGameObject = link.LinkedInstance;
 
                 // 若另一系统已在这一帧销毁场景物体，就跳过它。
@@ -274,7 +275,7 @@ public partial class GhostGameObjectLifetimeSystem : ClientServerSingletonSystem
         var parentSetupQuery = SystemAPI.QueryBuilder()
             .WithAll<GhostGameObjectParentSetup, GhostGameObjectLink, GhostGameObjectActive>().Build();
         foreach (var entity in parentSetupQuery.ToEntityArray(Allocator.Temp)) {
-            var link = SystemAPI.ManagedAPI.GetComponent<GhostGameObjectLink>(entity);
+            var link = EntityManager.GetComponentData<GhostGameObjectLink>(entity);
 
             // 先检查对象是否仍可用，避免出现 MissingReferenceException。
             // C# 包装引用和 Unity 底层物体都要确认仍有效。

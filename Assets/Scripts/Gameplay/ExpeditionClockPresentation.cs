@@ -1,7 +1,8 @@
 // 把战局里的月面时间同步到天空和光照。房主直接读服务端时间基准，远程客户端读收到的时间基准。
 // ExpeditionClock 用服务器 tick 推算当前时刻，MoonSceneLighting 用这个时刻更新画面。
 using Unity.Entities;
-using Unity.NetCode;
+using Unity.Netcode;
+using Unity.Netcode.NetcodeTime;
 using UnityEngine;
 using Unity.MP_FPS.Moon;
 
@@ -27,11 +28,11 @@ namespace Unity.MP_FPS {
         private void FindWorld() {
             // 房主显示自己的权威时钟。远程玩家用服务端同步来的时间基准。
             foreach (var world in World.All) {
-                if (!world.IsCreated || !world.IsServer()) continue;
+                if (!world.IsCreated || !ClientServerWorldExtensions.IsServer(world)) continue;
                 if (Bind(world)) return;
             }
             foreach (var world in World.All)
-                if (world.IsCreated && world.IsClient() && !world.IsThinClient() && Bind(world))
+                if (world.IsCreated && ClientServerWorldExtensions.IsClient(world) && !ClientServerWorldExtensions.IsThinClient(world) && Bind(world))
                     return;
         }
 

@@ -1,5 +1,5 @@
 // 消费弹着点的画面和音效。预测可以让本机先看到弹痕，服务端回执确定实际落点，命中和击杀反馈只在确认后出现。
-using Unity.NetCode;
+using Unity.Netcode;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.Rendering;

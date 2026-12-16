@@ -6,7 +6,8 @@ using System;
 using System.Collections.Generic;
 using Unity.Collections;
 using Unity.Entities;
-using Unity.NetCode;
+using Unity.Netcode;
+using Unity.Netcode.NetcodeTime;
 using Unity.Profiling;
 using UnityEngine;
 using Hash128 = Unity.Entities.Hash128;
@@ -51,14 +52,14 @@ public static class GhostGameObjectUpdateSystem {
 
     // World 启动时先记录每种更新接口该交给哪个 ECS 系统。之后新绑定的 Ghost 可以按接口注册。
     public static void GatherWorldSystems(World world) {
-        if (world.IsServer()) {
+        if (ClientServerWorldExtensions.IsServer(world)) {
             s_GhostUpdateSystemByType[typeof(IEarlyUpdateServer)] =
                 world.GetExistingSystemManaged<GhostGameObjectEarlyUpdateServerSystem>();
             s_GhostUpdateSystemByType[typeof(IUpdateServer)] =
                 world.GetExistingSystemManaged<GhostGameObjectUpdateServerSystem>();
             s_GhostUpdateSystemByType[typeof(IPhysicsUpdateServer)] =
                 world.GetExistingSystemManaged<GhostGameObjectPhysicsUpdateServerSystem>();
-        } else if (world.IsClient()) {
+        } else if (ClientServerWorldExtensions.IsClient(world)) {
             s_GhostUpdateSystemByType[typeof(IEarlyUpdateClient)] =
                 world.GetExistingSystemManaged<GhostGameObjectEarlyUpdateClientSystem>();
             s_GhostUpdateSystemByType[typeof(IUpdateClient)] =

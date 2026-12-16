@@ -355,10 +355,10 @@ namespace Unity.MP_FPS {
             var shutdowns = new List<Task>();
             foreach (var world in World.All) {
                 if (!world.IsCreated) continue;
-                using var query = world.EntityManager.CreateEntityQuery(typeof(RaidPersistenceContext));
+                using var query = world.EntityManager.CreateEntityQuery(typeof(EntityState<RaidPersistenceContext>));
                 if (query.IsEmptyIgnoreFilter) continue;
                 var context =
-                    world.EntityManager.GetComponentObject<RaidPersistenceContext>(query.GetSingletonEntity());
+                    world.EntityManager.GetState<RaidPersistenceContext>(query.GetSingletonEntity());
                 context.Dispose();
                 shutdowns.Add(context.ShutdownTask);
             }

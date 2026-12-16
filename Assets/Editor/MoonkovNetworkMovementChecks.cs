@@ -3,7 +3,8 @@ using System.Reflection;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
-using Unity.NetCode;
+using Unity.Netcode;
+using Unity.Netcode.NetcodeTime;
 using Unity.Transforms;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -150,7 +151,7 @@ public static class MoonkovNetworkMovementChecks
         var entity = manager.CreateEntity(typeof(PredictedPlayerGhost), typeof(LocalTransform),
             typeof(PredictedPlayerControllerConsts), typeof(Simulate));
         manager.AddBuffer<PredictedPlayerGhostState>(entity);
-        manager.AddComponentObject(entity, new PlayerControllerLink { Controller = player.Controller });
+        manager.AddComponentData(entity, new PlayerControllerLink { Controller = player.Controller });
         var state = new FirstPersonController.ControllerState();
         state.Init(player.transform.position, quaternion.identity);
         var predicted = new PredictedPlayerGhost

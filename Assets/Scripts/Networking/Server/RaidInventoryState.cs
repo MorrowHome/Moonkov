@@ -5,7 +5,7 @@ using Unity.Entities;
 using Unity.MP_FPS.Inventory;
 
 namespace Unity.MP_FPS {
-    public sealed class RaidInventoryState : IComponentData {
+    public sealed class RaidInventoryState {
         public const float ItemActionMovementLimit = .75f;
         public RaidSurvivalMotion SurvivalMotion;
         public RaidResultManifest Result;

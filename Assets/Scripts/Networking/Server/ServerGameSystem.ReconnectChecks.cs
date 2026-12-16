@@ -9,7 +9,7 @@ using Newtonsoft.Json;
 using Unity.Collections;
 using Unity.Core;
 using Unity.Entities;
-using Unity.NetCode;
+using Unity.Netcode;
 using Unity.Transforms;
 
 namespace Unity.MP_FPS {
@@ -45,7 +45,7 @@ namespace Unity.MP_FPS {
                 ref var core = ref world.Unmanaged.GetUnsafeSystemRef<ServerGameSystem>(handle);
                 ref var state = ref world.Unmanaged.ResolveSystemStateRef(handle);
                 var em = world.EntityManager;
-                em.AddComponentObject(core.m_PersistenceEntity, context);
+                em.AddState(core.m_PersistenceEntity, context);
                 var prefab = em.CreateEntity(typeof(Prefab), typeof(GhostOwner), typeof(PlayerCommandTarget));
                 em.CreateSingleton(new PlayerEntityPrefabs { ClientInputEntityPrefab = prefab });
                 var input = em.CreateEntity();

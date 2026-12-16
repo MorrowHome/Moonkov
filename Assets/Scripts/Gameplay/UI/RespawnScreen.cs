@@ -1,6 +1,6 @@
 ﻿// 本地角色消失时管理观战镜头，也显示支持自动复活的玩法的倒计时。远征交给结算页，经典爆破等待下回合。
 using Unity.Entities;
-using Unity.NetCode;
+using Unity.Netcode;
 using Unity.Transforms;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -30,7 +30,7 @@ namespace Unity.MP_FPS.UI {
         private void InitializeEcs() {
             m_ClientWorld = null;
             foreach (var world in World.All)
-                if (world.IsCreated && world.IsClient()) {
+                if (world.IsCreated && ClientServerWorldExtensions.IsClient(world)) {
                     m_ClientWorld = world;
                     m_EntityManager = world.EntityManager;
                     break;
@@ -38,7 +38,7 @@ namespace Unity.MP_FPS.UI {
             if (m_ClientWorld != null) {
                 m_LocalPlayerQuery = m_EntityManager.CreateEntityQuery(ComponentType.ReadOnly<PredictedPlayerGhost>(),
                     ComponentType.ReadOnly<LocalTransform>(), ComponentType.ReadOnly<GhostOwnerIsLocal>());
-                m_ClashQuery = m_EntityManager.CreateEntityQuery(typeof(BountyClashClientState));
+                m_ClashQuery = m_EntityManager.CreateEntityQuery(typeof(EntityState<BountyClashClientState>));
             }
         }
 
@@ -62,7 +62,7 @@ namespace Unity.MP_FPS.UI {
                 bool hasCharacter = m_LocalPlayerQuery.HasSingleton<PredictedPlayerGhost>();
                 RespawnCamera.gameObject.SetActive(!hasCharacter);
                 if (!hasCharacter && !m_ClashQuery.IsEmptyIgnoreFilter) {
-                    var data = m_EntityManager.GetComponentObject<BountyClashClientState>(
+                    var data = m_EntityManager.GetState<BountyClashClientState>(
                         m_ClashQuery.GetSingletonEntity());
                     if (data.Approved && data.HasSnapshot) {
                         Vector3 target = data.Snapshot.TargetPosition;

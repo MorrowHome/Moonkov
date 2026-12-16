@@ -10,7 +10,7 @@ using Unity.MP_FPS.Client;
 using Unity.MP_FPS.DollSinger;
 using Unity.MP_FPS.Inventory;
 using Unity.MP_FPS.UI;
-using Unity.NetCode;
+using Unity.Netcode;
 using Unity.Transforms;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -27,7 +27,7 @@ public static class BountyClashUIFixture
 {
     private const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic;
     private const string Pending = "Moonkov.ClashUIFixture.Pending", OldScene = "Moonkov.ClashUIFixture.StartScene";
-    private static World s_World;
+    private static NetcodeWorld s_World;
     private static Entity s_Player, s_StateEntity;
     private static RaidHUD s_Hud;
     private static DollSingerNetworkPresentation s_Presentation;
@@ -59,7 +59,7 @@ public static class BountyClashUIFixture
     public static void Start()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Requires idle Editor; never stops another Play session.");
-        foreach (var w in World.All) if (w.IsCreated && (w.IsClient() || w.IsServer())) throw new InvalidOperationException("An existing game World must be left untouched.");
+        foreach (var w in World.All) if (w.IsCreated && (ClientServerWorldExtensions.IsClient(w) || ClientServerWorldExtensions.IsServer(w))) throw new InvalidOperationException("An existing game World must be left untouched.");
         foreach (var scene in EnumerableScenes()) if (scene.isDirty) throw new InvalidOperationException("Scene is dirty; fixture will not save it.");
         SessionState.SetInt("Moonkov.ClashUIFixture.CursorLock",(int)Cursor.lockState);SessionState.SetBool("Moonkov.ClashUIFixture.CursorVisible",Cursor.visible);
         SessionState.SetString(OldScene, AssetDatabase.GetAssetPath(EditorSceneManager.playModeStartScene));
@@ -85,7 +85,7 @@ public static class BountyClashUIFixture
     private static void Disable(GameObject go) { if (go.activeSelf && !Disabled.Contains(go)) { Disabled.Add(go); go.SetActive(false); } }
     private static void Setup()
     {
-        foreach (var w in World.All) if (w.IsCreated && (w.IsClient() || w.IsServer())) throw new InvalidOperationException("Only one disconnected fixture ClientWorld is permitted.");
+        foreach (var w in World.All) if (w.IsCreated && (ClientServerWorldExtensions.IsClient(w) || ClientServerWorldExtensions.IsServer(w))) throw new InvalidOperationException("Only one disconnected fixture ClientWorld is permitted.");
         s_OldState=GameSettings.Instance.GameState;s_OldOwner=TacticalItemsFeedback.LocalOwner;s_OldFeedback=Object.FindAnyObjectByType<TacticalItemsFeedback>();
         QuickSlotPlayChecks.InstallMemoryPreferences();
         foreach(var scene in EnumerableScenes())foreach(var root in scene.GetRootGameObjects())Disable(root);
@@ -95,7 +95,12 @@ public static class BountyClashUIFixture
         var emptyDefault=World.DefaultGameObjectInjectionWorld;
         if(emptyDefault!=null&&emptyDefault.IsCreated&&emptyDefault.Flags==WorldFlags.Game&&emptyDefault.EntityManager.UniversalQuery.CalculateEntityCount()==0&&emptyDefault.Systems.Count==0)
         {World.DefaultGameObjectInjectionWorld=null;emptyDefault.Dispose();}
-        s_World = new World("UI fixture / no transport", WorldFlags.GameClient); ClientServerBootstrap.ClientWorlds.Add(s_World); var em = s_World.EntityManager;
+        using var systems = new Unity.Collections.NativeList<SystemTypeIndex>(Unity.Collections.Allocator.Temp);
+        s_World = ClientServerBootstrap.CreateClientWorld("UI fixture / no transport", systems);
+        ScriptBehaviourUpdateOrder.RemoveWorldFromCurrentPlayerLoop(s_World);
+        if (!ClientServerBootstrap.ClientWorlds.Contains(s_World))
+            ClientServerBootstrap.ClientWorlds.Add(s_World);
+        var em = s_World.EntityManager;
         s_InputReader = s_World.GetOrCreateSystemManaged<ClientInputReaderSystem>();
         em.CreateEntity(typeof(ClientInput), typeof(ClientMovementInput));
         var connection = em.CreateEntity(typeof(NetworkId), typeof(NetworkStreamInGame)); em.SetComponentData(connection, new NetworkId { Value=1 });
@@ -107,8 +112,8 @@ public static class BountyClashUIFixture
         s_Inventory=new RaidInventoryClientState { Graph=graph,RaidId=901,Sequence=1 };
         s_StateEntity=em.CreateEntity(typeof(RaidClientState),typeof(RaidMissionClientState));
         em.SetComponentData(s_StateEntity,new RaidClientState{Snapshot=new RaidSnapshotV2Rpc{RaidId=901,Sequence=1,Phase=RaidPhase.Active,TimeLeft=900,ExtractionRemaining=-1,SaveState=RaidSaveState.Saved}});
-        em.AddComponentObject(s_StateEntity,s_Inventory);em.AddComponentObject(s_StateEntity,new RaidDeathBagClientState());
-        s_Clash=new BountyClashClientState {Approved=true,ApprovalReceived=true};var clashEntity=em.CreateEntity();em.AddComponentObject(clashEntity,s_Clash);
+        em.AddState(s_StateEntity,s_Inventory);em.AddState(s_StateEntity,new RaidDeathBagClientState());
+        s_Clash=new BountyClashClientState {Approved=true,ApprovalReceived=true};var clashEntity=em.CreateEntity();em.AddState(clashEntity,s_Clash);
         s_Player=em.CreateEntity(typeof(PredictedPlayerGhost),typeof(LocalTransform),typeof(GhostOwner),typeof(GhostOwnerIsLocal),typeof(GhostGameObjectGuid));
         em.SetComponentData(s_Player,LocalTransform.FromPosition(float3.zero));em.SetComponentData(s_Player,new GhostOwner{NetworkId=1});
         var weaponManager=WeaponManager.Instance;
@@ -123,7 +128,7 @@ public static class BountyClashUIFixture
         actor.name="Single UI fixture character";actor.transform.SetPositionAndRotation(Vector3.zero,Quaternion.identity);
         var bridge=actor.GetComponent<GhostGameObject>();Write(bridge,"m_World",s_World);Write(bridge,"m_LinkedEntity",s_Player);Write(bridge,"m_Role",MultiplayerRole.ClientOwned);
         foreach(var behaviour in actor.GetComponentsInChildren<GhostMonoBehaviour>(true))behaviour.SetGhostGameObject(bridge);
-        em.AddComponentObject(s_Player,new GhostGameObjectLink {LinkedInstance=bridge});
+        em.AddComponentData(s_Player,new GhostGameObjectLink {LinkedInstance=bridge});
         var playerView=actor.GetComponent<PlayerGhost>();
         var ownedVisuals=Read<GameObject>(playerView,"m_OwnerVisuals");var observerVisuals=Read<GameObject>(playerView,"m_OtherPlayerVisuals");
         if(ownedVisuals)ownedVisuals.SetActive(true);if(observerVisuals)observerVisuals.SetActive(false);

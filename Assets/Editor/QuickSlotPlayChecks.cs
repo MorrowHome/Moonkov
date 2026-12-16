@@ -5,7 +5,7 @@ using System.Reflection;
 using Newtonsoft.Json;
 using Unity.Entities;
 using Unity.Collections;
-using Unity.NetCode;
+using Unity.Netcode;
 using Unity.MP_FPS;
 using Unity.MP_FPS.Client;
 using Unity.MP_FPS.DollSinger;
@@ -82,10 +82,10 @@ public static class QuickSlotPlayChecks
     }
     private static void RequireSingleDisconnectedWorld(World world)
     {
-        if (world == null || !world.IsCreated || !world.IsClient()) throw new InvalidOperationException("A single lightweight ClientWorld is required.");
+        if (world == null || !world.IsCreated || !ClientServerWorldExtensions.IsClient(world)) throw new InvalidOperationException("A single lightweight ClientWorld is required.");
         int count = 0;
         foreach (var candidate in World.All)
-            if (candidate.IsCreated && (candidate.IsClient() || candidate.IsServer())) count++;
+            if (candidate.IsCreated && (ClientServerWorldExtensions.IsClient(candidate) || ClientServerWorldExtensions.IsServer(candidate))) count++;
         using var connections = world.EntityManager.CreateEntityQuery(typeof(NetworkStreamConnection));
         if (count != 1 || !connections.IsEmptyIgnoreFilter) throw new InvalidOperationException("Isolated UI checks require one ClientWorld, no server World and no transport connections.");
     }

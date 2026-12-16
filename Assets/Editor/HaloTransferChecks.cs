@@ -5,8 +5,8 @@ using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
 using Unity.MP_FPS;
-using Unity.NetCode;
-using Unity.Networking.Transport;
+using Unity.Netcode;
+
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -145,7 +145,7 @@ public static class HaloTransferChecks
                 var clients = em.GetBuffer<ClientsMap>(maps);
                 clients[owner] = new ClientsMap { ConnectionEntity = connection };
                 var go = new GameObject("Actor " + owner); go.transform.SetParent(root.transform);
-                em.AddComponentObject(actor, new GhostGameObjectLink { LinkedInstance = go.AddComponent<GhostGameObject>() });
+                em.AddComponentData(actor, new GhostGameObjectLink { LinkedInstance = go.AddComponent<GhostGameObject>() });
                 return actor;
             }
             var a = Spawn(1, 100, 0, 0); var b = Spawn(2, 0, 0, 3); var c = Spawn(3, 100, 1, 0);
@@ -176,7 +176,7 @@ public static class HaloTransferChecks
                     input.HaloTransferGhostId = ghost.ghostId; input.HaloTransferSpawnTick = spawn ?? ghost.spawnTick.SerializedData;
                 }
                 var entity = em.GetComponentData<PlayerClientCommandInputLookup>(actor).ClientCommandInputEntity;
-                em.GetBuffer<ClientCommandInput>(entity).AddCommandData(new ClientCommandInput { Tick = new NetworkTick(tick), PlayerInput = input });
+                CommandDataUtility.AddCommandData(em.GetBuffer<ClientCommandInput>(entity), new ClientCommandInput { Tick = new NetworkTick(tick), PlayerInput = input });
             }
             void Step(float dt = .5f) { UnityEngine.Physics.SyncTransforms(); update.Invoke(system, new object[] { tick, dt }); tick++; }
             void Reset()

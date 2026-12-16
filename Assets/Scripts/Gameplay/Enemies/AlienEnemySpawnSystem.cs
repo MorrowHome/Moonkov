@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using Gameplay.Leaderboard;
 using Unity.Collections;
 using Unity.Entities;
-using Unity.NetCode;
+using Unity.Netcode;
 using Unity.Transforms;
 using UnityEngine;
 using Unity.MP_FPS.SpiderLab;

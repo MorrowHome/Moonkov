@@ -3,7 +3,8 @@ using System;
 using System.Collections.Generic;
 using Unity.Collections;
 using Unity.Entities;
-using Unity.NetCode;
+using Unity.Netcode;
+using Unity.Netcode.NetcodeTime;
 using Unity.Transforms;
 using UnityEngine;
 
@@ -55,7 +56,7 @@ namespace Unity.MP_FPS {
             };
     }
 
-    public sealed class AirlockClientState : IComponentData {
+    public sealed class AirlockClientState {
         public readonly Dictionary<string, AirlockStateRpc> Snapshots = new();
         public readonly Dictionary<string, uint> LiftRevisions = new();
         public uint NextRequest, LastAck;
@@ -76,7 +77,7 @@ namespace Unity.MP_FPS {
         public static bool HasNetworkWorlds {
             get {
                 foreach (var w in World.All)
-                    if (w.IsCreated && (w.IsClient() || w.IsServer()))
+                    if (w.IsCreated && (ClientServerWorldExtensions.IsClient(w) || ClientServerWorldExtensions.IsServer(w)))
                         return true;
                 return false;
             }
@@ -85,7 +86,7 @@ namespace Unity.MP_FPS {
         public static bool HasServer {
             get {
                 foreach (var w in World.All)
-                    if (w.IsCreated && w.IsServer())
+                    if (w.IsCreated && ClientServerWorldExtensions.IsServer(w))
                         return true;
                 return false;
             }
@@ -97,11 +98,11 @@ namespace Unity.MP_FPS {
 
         // 网络场景从本地客户端发带会话的操作，不能直接改变共享场景中服务端掌管的设备。
         public static bool Send(World world, string ownerId, string buttonId) {
-            if (world == null || !world.IsCreated || !world.IsClient()) return false;
+            if (world == null || !world.IsCreated || !ClientServerWorldExtensions.IsClient(world)) return false;
             var em = world.EntityManager;
-            using var q = em.CreateEntityQuery(ComponentType.ReadWrite<AirlockClientState>());
+            using var q = em.CreateEntityQuery(ComponentType.ReadWrite<EntityState<AirlockClientState>>());
             if (q.IsEmptyIgnoreFilter) return false;
-            var state = em.GetComponentObject<AirlockClientState>(q.GetSingletonEntity());
+            var state = em.GetState<AirlockClientState>(q.GetSingletonEntity());
             if (state.Session == 0) return false;
             using var connections = em.CreateEntityQuery(typeof(NetworkId), typeof(NetworkStreamInGame));
             if (connections.CalculateEntityCount() != 1) return false;
@@ -255,11 +256,11 @@ namespace Unity.MP_FPS {
 
         protected override void OnCreate() {
             m_State = EntityManager.CreateEntity();
-            EntityManager.AddComponentObject(m_State, new AirlockClientState());
+            EntityManager.AddState(m_State, new AirlockClientState());
         }
 
         protected override void OnUpdate() {
-            var state = EntityManager.GetComponentObject<AirlockClientState>(m_State);
+            var state = EntityManager.GetState<AirlockClientState>(m_State);
             SystemAPI.TryGetSingletonEntity<NetworkId>(out var connection);
             // 换连接先清掉旧设备缓存。随后从当前连接收气闸、电梯和操作结果，各按自己的会话和版本接受。
             if (connection != m_Connection) {
@@ -313,7 +314,7 @@ namespace Unity.MP_FPS {
                     state.LastAck = r.RequestId;
                     state.Feedback = r.Feedback;
                     state.LastButton = r.ButtonId.ToString();
-                    if (!World.IsThinClient()) {
+                    if (!ClientServerWorldExtensions.IsThinClient(World)) {
                         var button = AirlockButton.Find(state.LastButton);
                         if (button)
                             button.ReceiveFeedback(r.Feedback);

@@ -2,7 +2,7 @@
 // 场景标记的进度和悬赏物位置由外部传入，具体画法在 BountyClashMapPresentation。
 using System;
 using Unity.Entities;
-using Unity.NetCode;
+using Unity.Netcode;
 using UnityEngine;
 
 namespace Unity.MP_FPS {
@@ -102,7 +102,7 @@ namespace Unity.MP_FPS {
             bool active = false;
             // 由正在运行的对局模式决定是否显示标记。只看场景有没有组件，会在普通远征也把悬赏标记画出来。
             foreach (var world in World.All)
-                if (world.IsCreated && (world.IsServer() || world.IsClient()) &&
+                if (world.IsCreated && (ClientServerWorldExtensions.IsServer(world) || ClientServerWorldExtensions.IsClient(world)) &&
                     BountyClashRuntime.Enabled(world.EntityManager)) {
                     active = true;
                     break;

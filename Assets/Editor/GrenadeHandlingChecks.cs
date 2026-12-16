@@ -5,7 +5,8 @@ using Unity.Core;
 using Unity.Entities;
 using Unity.MP_FPS;
 using Unity.MP_FPS.Inventory;
-using Unity.NetCode;
+using Unity.Netcode;
+using Unity.Netcode.NetcodeTime;
 using Unity.Transforms;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -40,7 +41,7 @@ public static class GrenadeHandlingChecks
             Root = new GameObject("Thrower"); SceneManager.MoveGameObjectToScene(Root, scene);
             var ghost = Root.AddComponent<GhostGameObject>();
             Player = Em.CreateEntity(typeof(PredictedPlayerGhost), typeof(GhostOwner));
-            Em.AddComponentObject(Player, new GhostGameObjectLink { LinkedInstance = ghost });
+            Em.AddComponentData(Player, new GhostGameObjectLink { LinkedInstance = ghost });
             var state = new PredictedPlayerGhost(); RaidHealth.Initialize(ref state); Em.SetComponentData(Player, state);
             Em.SetComponentData(Player, new GhostOwner { NetworkId = 7 });
             var graph = InventoryGraph.Create(false);
@@ -52,8 +53,8 @@ public static class GrenadeHandlingChecks
             Inventory = new RaidInventoryState { Graph = graph, RaidId = 4 };
             Connection = Em.CreateEntity(typeof(RaidSession), typeof(JoinedClient));
             Em.SetComponentData(Connection, new RaidSession { RaidId = 4, Phase = RaidPhase.Active });
-            Em.SetComponentData(Connection, new JoinedClient { PlayerEntity = Player }); Em.AddComponentObject(Connection, Inventory);
-            Tactical = new TacticalServerWorld(); Em.AddComponentObject(Em.CreateEntity(), Tactical);
+            Em.SetComponentData(Connection, new JoinedClient { PlayerEntity = Player }); Em.AddState(Connection, Inventory);
+            Tactical = new TacticalServerWorld(); Em.AddState(Em.CreateEntity(), Tactical);
             Tick();
         }
         public PredictedPlayerGhost Health { get => Em.GetComponentData<PredictedPlayerGhost>(Player); set => Em.SetComponentData(Player, value); }
@@ -79,7 +80,7 @@ public static class GrenadeHandlingChecks
         {
             var root=new GameObject(name);SceneManager.MoveGameObjectToScene(root,scene);root.transform.position=position;
             var target=Em.CreateEntity(typeof(PredictedPlayerGhost));var health=new PredictedPlayerGhost();RaidHealth.Initialize(ref health);
-            Em.SetComponentData(target,health);Em.AddComponentObject(target,new GhostGameObjectLink {LinkedInstance=root.AddComponent<GhostGameObject>()});return target;
+            Em.SetComponentData(target,health);Em.AddComponentData(target,new GhostGameObjectLink {LinkedInstance=root.AddComponent<GhostGameObject>()});return target;
         }
         public GameObject Wall(Vector3 position, Vector3 size)
         {
@@ -169,7 +170,7 @@ public static class GrenadeHandlingChecks
             var listener=f.Target("Explosion listener",end+Vector3.forward*20-Vector3.up*.8f);
             f.Em.AddComponentData(listener,LocalTransform.FromPosition(end+Vector3.forward*20-Vector3.up*.8f));
             f.Em.AddComponent<DollSingerEnemy>(listener);f.Em.AddComponent<Simulate>(listener);
-            var brain=new DollSingerEnemyBrain {Action=PmcAction.Scavenge};f.Em.AddComponentObject(listener,brain);
+            var brain=new DollSingerEnemyBrain {Action=PmcAction.Scavenge};f.Em.AddState(listener,brain);
             f.Wait(first.Remaining+.1f);
             Check(f.Health.CurrentHealth==0,"Released grenade can kill thrower");
             Check(Mathf.Abs(f.Em.GetComponentData<PredictedPlayerGhost>(open).CurrentHealth-(440-EnergyGrenadeRules.DamageAt(2)))<.1f,"Released blast conserves body damage");

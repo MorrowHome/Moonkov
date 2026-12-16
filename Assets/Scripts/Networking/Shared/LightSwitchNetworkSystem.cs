@@ -5,7 +5,8 @@ using System.Text;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.MP_FPS.Moon;
-using Unity.NetCode;
+using Unity.Netcode;
+using Unity.Netcode.NetcodeTime;
 using Unity.Transforms;
 using UnityEngine;
 
@@ -40,7 +41,7 @@ namespace Unity.MP_FPS {
         public LightSwitchFeedback Feedback;
     }
 
-    public sealed class LightSwitchClientState : IComponentData {
+    public sealed class LightSwitchClientState {
         public ulong Session;
         public uint NextRequest, PendingRequest;
         public string LastButton;
@@ -55,10 +56,10 @@ namespace Unity.MP_FPS {
         }
 
         public static LightSwitchClientState State(World world) {
-            if (world == null || !world.IsCreated || !world.IsClient()) return null;
-            using var query = world.EntityManager.CreateEntityQuery(ComponentType.ReadWrite<LightSwitchClientState>());
-            return query.HasSingleton<LightSwitchClientState>()
-                ? world.EntityManager.GetComponentObject<LightSwitchClientState>(query.GetSingletonEntity())
+            if (world == null || !world.IsCreated || !ClientServerWorldExtensions.IsClient(world)) return null;
+            using var query = world.EntityManager.CreateEntityQuery(ComponentType.ReadWrite<EntityState<LightSwitchClientState>>());
+            return query.HasSingleton<EntityState<LightSwitchClientState>>()
+                ? world.EntityManager.GetState<LightSwitchClientState>(query.GetSingletonEntity())
                 : null;
         }
 
@@ -233,11 +234,11 @@ namespace Unity.MP_FPS {
 
         protected override void OnCreate() {
             m_State = EntityManager.CreateEntity();
-            EntityManager.AddComponentObject(m_State, new LightSwitchClientState());
+            EntityManager.AddState(m_State, new LightSwitchClientState());
         }
 
         protected override void OnUpdate() {
-            var state = EntityManager.GetComponentObject<LightSwitchClientState>(m_State);
+            var state = EntityManager.GetState<LightSwitchClientState>(m_State);
             SystemAPI.TryGetSingletonEntity<NetworkId>(out var connection);
             // 换连接或收到新服务端会话时清上次的序号、目标和灯路缓存，新的快照自行重建显示。
             if (connection != m_Connection) {
@@ -275,7 +276,7 @@ namespace Unity.MP_FPS {
                 var r = ack.ValueRO;
                 if (connection != Entity.Null && received.ValueRO.SourceConnection == connection &&
                     r.Session == state.Session && state.PendingRequest != 0 && r.RequestId == state.PendingRequest) {
-                    if (!World.IsThinClient()) {
+                    if (!ClientServerWorldExtensions.IsThinClient(World)) {
                         if (r.Feedback == LightSwitchFeedback.Accepted)
                             MoonkovAudio.PlayWeaponLayer(MoonkovAudio.Library?.RoomSwitch, Vector3.zero, 1, 0);
                         else

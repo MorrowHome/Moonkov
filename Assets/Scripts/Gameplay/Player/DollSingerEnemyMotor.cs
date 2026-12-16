@@ -326,7 +326,7 @@ namespace Unity.MP_FPS {
                 health.EquippedModules);
             if (held != null && PmcShieldSupply.TryRecharge(ref health, brain.Inventory, held.EnergyPerRound,
                     held.MagazineSize, held))
-                health.LastReloadTick = SystemAPI.GetSingleton<NetCode.NetworkTime>().ServerTick.TickIndexForValidTick;
+                health.LastReloadTick = SystemAPI.GetSingleton<Unity.Netcode.NetcodeTime.NetworkTime>().ServerTick.TickIndexForValidTick;
         }
 
         // 持续用玩家共用逻辑耗氧，并尝试按安全时机用携带补给。缺东西可触发后续撤离决策。

@@ -2,7 +2,7 @@
 using Unity.Entities;
 using Unity.MP_FPS;
 using Unity.Mathematics;
-using Unity.NetCode;
+using Unity.Netcode;
 using Unity.Transforms;
 using UnityEngine;
 using Unity.MP_FPS.DollSinger;
@@ -45,7 +45,7 @@ public partial class ClientInputReaderSystem : SystemBase {
         }
         if (_dollSingerInput == null && currentLocalPlayer != Entity.Null &&
             EntityManager.HasComponent<GhostGameObjectLink>(currentLocalPlayer)) {
-            var link = EntityManager.GetComponentObject<GhostGameObjectLink>(currentLocalPlayer);
+            var link = EntityManager.GetComponentData<GhostGameObjectLink>(currentLocalPlayer);
             if (link.LinkedInstance != null &&
                 link.LinkedInstance.TryGetComponent<DollSingerNetworkPresentation>(out var presentation)) {
                 _dollSingerInput = presentation.OwnedInput;

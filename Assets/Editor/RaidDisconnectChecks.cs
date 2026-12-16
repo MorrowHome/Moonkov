@@ -12,7 +12,7 @@ using Unity.Entities;
 using Unity.Mathematics;
 using Unity.MP_FPS;
 using Unity.MP_FPS.Inventory;
-using Unity.NetCode;
+using Unity.Netcode;
 using Unity.Transforms;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -63,7 +63,7 @@ public static class RaidDisconnectChecks
             string config = Path.Combine(scratch, "server.json");
             File.WriteAllText(config, JsonConvert.SerializeObject(new { BackendUrl = "http://127.0.0.1:1/", ServerKey = new string('k', 32), OutboxDirectory = "outbox" }));
             persistence = new RaidPersistenceContext(config, new ReceiptHandler());
-            manager.AddComponentObject(persistenceEntity, persistence);
+            manager.AddState(persistenceEntity, persistence);
             var mode = manager.CreateEntity(typeof(RaidModeState));
             var hookHandle = world.GetOrCreateSystem<RaidDisconnectSystem>();
             void ReceiveGap()
@@ -98,7 +98,7 @@ public static class RaidDisconnectChecks
             Check(graph.AddSupply("alloy", 2, secure, true, newSafe) == InventoryError.None &&
                 graph.AddSupply("dust", 4, "pockets", true, loose) == InventoryError.None, "Cannot construct current raid inventory.");
             var inventory = new RaidInventoryState { Graph = graph, RaidId = 7 };
-            manager.AddComponentObject(connection, inventory); persistence.Inventories[connection] = inventory;
+            manager.AddState(connection, inventory); persistence.Inventories[connection] = inventory;
             var session = manager.GetComponentData<RaidSession>(connection);
             persistence.Profiles[connection] = new RaidPersistenceContext.Profile { PlayerId = Guid.NewGuid().ToString("D"),
                 DeploymentId = session.SettlementId.ToString(), RaidInventoryJson = originalInventory };
@@ -106,7 +106,7 @@ public static class RaidDisconnectChecks
             var extracted = Connection(RaidPhase.Extracted, ConnectionState.State.Disconnected);
             var dead = Connection(RaidPhase.Dead, ConnectionState.State.Disconnected);
             using var lootQuery = manager.CreateEntityQuery(typeof(RaidLootWorld));
-            var loot = manager.GetComponentObject<RaidLootContainers>(lootQuery.GetSingletonEntity());
+            var loot = manager.GetState<RaidLootContainers>(lootQuery.GetSingletonEntity());
 
             manager.SetComponentData(mode, new RaidModeState { Mode = RaidGameMode.BountyClash });
             ReceiveGap();

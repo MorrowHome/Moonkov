@@ -165,7 +165,7 @@ public static class MoonkovGunplayChecks
             victim.layer = LayerMask.NameToLayer("ServerPlayer"); victim.AddComponent<SphereCollider>().radius = .5f;
             var target = manager.CreateEntity(typeof(GhostGameObjectGuid), typeof(PredictedPlayerGhost));
             var ghost = victim.AddComponent<GhostGameObject>(); ghost.LinkGhost(world, target, MultiplayerRole.Server);
-            manager.AddComponentObject(target, new GhostGameObjectLink { LinkedInstance = ghost });
+            manager.AddComponentData(target, new GhostGameObjectLink { LinkedInstance = ghost });
             Physics.SyncTransforms();
             foreach (uint id in new uint[] { 2, 3, 4, 5, 6, 9, 10, 14 })
             foreach (float distance in new[] { 3f, 50f, 190f })

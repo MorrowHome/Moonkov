@@ -2,7 +2,7 @@ using System;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.MP_FPS;
-using Unity.NetCode;
+using Unity.Netcode;
 using Unity.Transforms;
 using UnityEngine.UIElements;
 

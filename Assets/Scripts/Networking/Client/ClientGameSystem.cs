@@ -4,7 +4,7 @@ using Unity.Burst;
 using Unity.CharacterController;
 using Unity.Collections;
 using Unity.Entities;
-using Unity.NetCode;
+using Unity.Netcode;
 using Random = Unity.Mathematics.Random;
 
 namespace Unity.MP_FPS {
@@ -47,7 +47,7 @@ namespace Unity.MP_FPS {
             var joinRequestEntity = state.EntityManager.CreateEntity(ComponentType.ReadOnly<ClientJoinRequestV2Rpc>(),
                 ComponentType.ReadWrite<SendRpcCommandRequest>());
             string playerName = GameSettings.Instance.PlayerName;
-            if (state.WorldUnmanaged.IsThinClient()) // 为薄客户端生成随机名字。
+            if (ClientServerWorldExtensions.IsThinClient(state.WorldUnmanaged)) // 为薄客户端生成随机名字。
             {
                 ref var random = ref SystemAPI.GetSingletonRW<FixedRandom>().ValueRW;
                 playerName = $"[Bot {random.Random.NextInt(1, 999):000}] {playerName}";
@@ -60,11 +60,11 @@ namespace Unity.MP_FPS {
                 ? PlayerProfileClient.Token
                 : ConnectionSettings.Instance.GameJoinTicket;
             // 薄客户端不从主档带电池。请求中的携带量、玩法版本、同伴人数和重连标记都要按模式填写，服务端还会校验。
-            clientJoinRequestRpc.CarryCells = state.WorldUnmanaged.IsThinClient() ? 0 : PlayerProfileClient.CarryCells;
+            clientJoinRequestRpc.CarryCells = ClientServerWorldExtensions.IsThinClient(state.WorldUnmanaged) ? 0 : PlayerProfileClient.CarryCells;
             clientJoinRequestRpc.Mode = GameSettings.Instance.RequestedMode;
             clientJoinRequestRpc.RulesVersion = GameSettings.Instance.RequestedRulesVersion;
             clientJoinRequestRpc.ResumeOnly = ConnectionSettings.Instance.ResumeOnly;
-            if (!state.WorldUnmanaged.IsThinClient() && clientJoinRequestRpc.Mode == RaidGameMode.Expedition &&
+            if (!ClientServerWorldExtensions.IsThinClient(state.WorldUnmanaged) && clientJoinRequestRpc.Mode == RaidGameMode.Expedition &&
                 (PlayerProfileClient.IsOffline || PlayerProfileClient.IsLan))
                 clientJoinRequestRpc.ExpeditionCompanions = (byte)GameSettings.Instance.ExpeditionCompanionCount;
             state.EntityManager.SetComponentData(joinRequestEntity, clientJoinRequestRpc);

@@ -37,7 +37,7 @@ namespace Unity.MP_FPS {
         private Label m_InventoryTitle;
 
         private RaidInventoryClientState CurrentInventory =>
-            m_World.EntityManager.GetComponentObject<RaidInventoryClientState>(m_InventoryQuery.GetSingletonEntity());
+            m_World.EntityManager.GetState<RaidInventoryClientState>(m_InventoryQuery.GetSingletonEntity());
 
         private void RefreshInventoryTitle(int lootId) {
             string title;
@@ -55,7 +55,7 @@ namespace Unity.MP_FPS {
                 m_StateQuery.IsEmptyIgnoreFilter)
                 return false;
             var bags =
-                m_World.EntityManager.GetComponentObject<RaidDeathBagClientState>(m_StateQuery.GetSingletonEntity());
+                m_World.EntityManager.GetState<RaidDeathBagClientState>(m_StateQuery.GetSingletonEntity());
             return bags.Bags.TryGetValue(id, out var bag) &&
                    bag.CharacterIndex == RaidLootContainers.DroppedItemCharacterIndex;
         }
@@ -200,7 +200,7 @@ namespace Unity.MP_FPS {
                 !m_PlayerQuery.HasSingleton<LocalTransform>())
                 return;
             var bags =
-                m_World.EntityManager.GetComponentObject<RaidDeathBagClientState>(m_StateQuery.GetSingletonEntity());
+                m_World.EntityManager.GetState<RaidDeathBagClientState>(m_StateQuery.GetSingletonEntity());
             int current = m_DissectingLootId >= 0 ? m_DissectingLootId : m_OpenedLootId;
             int next = SelectNearbyDrop(bags, m_PlayerQuery.GetSingleton<LocalTransform>().Position, current);
             if (next >= 0) OpenLootContainer(next);
@@ -211,7 +211,7 @@ namespace Unity.MP_FPS {
             if (!RequestLoot(id)) return;
             BeginTimedAction();
             var bags =
-                m_World.EntityManager.GetComponentObject<RaidDeathBagClientState>(m_StateQuery.GetSingletonEntity());
+                m_World.EntityManager.GetState<RaidDeathBagClientState>(m_StateQuery.GetSingletonEntity());
             m_HealthSelected = false;
             m_EquipmentHost.style.display = DisplayStyle.Flex;
             m_HealthHost.style.display = DisplayStyle.None;

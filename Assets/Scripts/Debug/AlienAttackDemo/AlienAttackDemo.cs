@@ -1,7 +1,8 @@
 using System;
 using Unity.Entities;
 using Unity.MP_FPS.SpiderLab;
-using Unity.NetCode;
+using Unity.Netcode;
+using Unity.Netcode.NetcodeTime;
 using Unity.Transforms;
 using UnityEngine;
 using UnityEngine.Audio;
@@ -166,7 +167,7 @@ namespace Unity.MP_FPS {
             manager.SetComponentData(entity, new PredictedPlayerGhost { MaxHealth = health, CurrentHealth = health });
             manager.SetComponentData(entity, new GhostOwner { NetworkId = owner });
             manager.SetComponentData(entity, LocalTransform.FromPositionRotation(position, rotation));
-            manager.AddComponentObject(entity, new GhostGameObjectLink { LinkedInstance = ghost });
+            manager.AddComponentData(entity, new GhostGameObjectLink { LinkedInstance = ghost });
             return entity;
         }
 

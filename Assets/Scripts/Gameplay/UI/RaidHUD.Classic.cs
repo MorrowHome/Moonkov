@@ -152,7 +152,7 @@ namespace Unity.MP_FPS {
             var map = MoonRaidMap.Active;
             if (!map) return;
             var bags =
-                m_World.EntityManager.GetComponentObject<RaidDeathBagClientState>(m_StateQuery.GetSingletonEntity());
+                m_World.EntityManager.GetState<RaidDeathBagClientState>(m_StateQuery.GetSingletonEntity());
             map.ShowDeathBags(bags);
             CloseLootWhenIdle();
             available = available && !m_InventoryVisible && !m_InventoryRequestPending && Application.isFocused &&

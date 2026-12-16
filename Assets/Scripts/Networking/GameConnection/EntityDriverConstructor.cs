@@ -1,7 +1,7 @@
 // 创建客户端和服务端 World 时，NetCode 会请它选好底层 driver。单人和房主本机可走进程内连接，其他情况按入口选 UDP、Relay 或已打通的 ICE。
 using Unity.Collections;
 using Unity.Entities;
-using Unity.NetCode;
+using Unity.Netcode;
 using Unity.Networking.Transport;
 using Unity.Networking.Transport.Relay;
 using Unity.Services.Multiplayer;
@@ -61,7 +61,7 @@ namespace Unity.MP_FPS {
         internal EntityDriverConstructor(NetworkRole role, LanPeerRoom room) : this(role, false) { m_PeerRoom = room; }
 
         // World 建立时把对应的传输装进去。好友房的来宾借用房间留好的战局 ICE 通道，房主自己的客户端走进程内连接。
-        public void CreateClientDriver(World world, ref NetworkDriverStore driverStore, NetDebug netDebug) {
+        public void CreateClientDriver(NetcodeWorld world, ref NetworkDriverStore driverStore, NetDebug netDebug) {
             var networkSettings = GameNetworkSettings(64, // 客户端只需较小的收发缓冲区。
                 64);
 #if UNITY_EDITOR || NETCODE_DEBUG
@@ -97,7 +97,7 @@ namespace Unity.MP_FPS {
             }
         }
 
-        public void CreateServerDriver(World world, ref NetworkDriverStore driverStore, NetDebug netDebug) {
+        public void CreateServerDriver(NetcodeWorld world, ref NetworkDriverStore driverStore, NetDebug netDebug) {
 #if UNITY_EDITOR || !UNITY_WEBGL
             // 服务端为许多连接共用收发队列预留容量。这个容量估算不等于玩法允许加入的人数。
             const int expectedMaxPlayerCount = 1000;

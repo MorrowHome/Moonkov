@@ -1,7 +1,7 @@
 // GhostInstance 被移除后，清理还留在 World 里的桥接对象和关联。服务端在关键更新前后回收，客户端回收前等待坐标更新作业完成。
 using Unity.Collections;
 using Unity.Entities;
-using Unity.NetCode;
+using Unity.Netcode;
 using UnityEngine;
 
 // 开始更新前先结束上一次留下的部分删除，
@@ -49,7 +49,7 @@ public abstract partial class BaseGhostGameObjectDestroySystem : SystemBase {
         var ghostGameObjectDeferredActivationQuery = SystemAPI.QueryBuilder()
             .WithAll<GhostGameObjectDeferredActivation, GhostGameObjectLink>().WithNone<GhostInstance>().Build();
         foreach (var entity in ghostGameObjectDeferredActivationQuery.ToEntityArray(Allocator.Temp)) {
-            var gameObjectLink = EntityManager.GetComponentObject<GhostGameObjectLink>(entity);
+            var gameObjectLink = EntityManager.GetComponentData<GhostGameObjectLink>(entity);
             var obj = gameObjectLink.LinkedInstance;
             if (obj != null) {
                 if (obj.TryGetComponent<GhostGameObject>(out var ghostGameObject))
@@ -63,7 +63,7 @@ public abstract partial class BaseGhostGameObjectDestroySystem : SystemBase {
         var ghostGameObjectLinkQuery = SystemAPI.QueryBuilder().WithAll<GhostGameObjectLink>()
             .WithNone<GhostInstance, GhostGameObjectDeferredActivation>().Build();
         foreach (var entity in ghostGameObjectLinkQuery.ToEntityArray(Allocator.Temp)) {
-            var gameObjectLink = EntityManager.GetComponentObject<GhostGameObjectLink>(entity);
+            var gameObjectLink = EntityManager.GetComponentData<GhostGameObjectLink>(entity);
             var obj = gameObjectLink.LinkedInstance;
             if (obj != null) {
                 if (obj.TryGetComponent<GhostGameObject>(out var ghostGameObject)) {

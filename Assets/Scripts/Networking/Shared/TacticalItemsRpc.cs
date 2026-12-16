@@ -2,7 +2,7 @@
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
-using Unity.NetCode;
+using Unity.Netcode;
 using Unity.MP_FPS.Inventory;
 
 namespace Unity.MP_FPS {
@@ -47,7 +47,7 @@ namespace Unity.MP_FPS {
     }
 
     // 服务器将本人状态快照只发给对应连接。
-    public sealed class TacticalItemClientState : IComponentData {
+    public sealed class TacticalItemClientState {
         public TacticalItemOwnerRpc Owner;
 
         public bool Apply(in TacticalItemOwnerRpc snapshot) {

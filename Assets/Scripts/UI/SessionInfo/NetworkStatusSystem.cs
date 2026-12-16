@@ -2,7 +2,8 @@
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
-using Unity.NetCode;
+using Unity.Netcode;
+using Unity.Netcode.NetcodeTime;
 using UnityEngine;
 
 [WorldSystemFilter(WorldSystemFilterFlags.ClientSimulation)]
@@ -76,7 +77,7 @@ public partial struct NetworkStatusSystem : ISystem {
             sb.Append(pingColor);
             sb.Append(">");
         }
-        sb.Append(connection.CurrentState.ToFixedString());
+        sb.Append(NetCodeUtils.ToFixedString(connection.CurrentState));
         sb.Append(" @ ");
         sb.Append(driver.GetRemoteEndPoint(connection).ToFixedString());
         sb.Append("</color>");

@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using Gameplay.Leaderboard;
 using Unity.Collections;
 using Unity.Entities;
-using Unity.NetCode;
+using Unity.Netcode;
 using Unity.Transforms;
 using UnityEngine;
 
@@ -136,7 +136,7 @@ namespace Unity.MP_FPS {
             float glare = ReadGhostComponentData<PredictedPlayerGhost>().HaloLightGlare;
             float range = Mathf.Lerp(next.Range, Mathf.Min(next.Range, 2), Mathf.Clamp01(glare));
             if (Vector3.Distance(AimPoint, target) > range) return false;
-            var root = GhostGameObject.EntityManager.GetComponentObject<GhostGameObjectLink>(m_Target).LinkedInstance;
+            var root = GhostGameObject.EntityManager.GetComponentData<GhostGameObjectLink>(m_Target).LinkedInstance;
             if (!ClearSight(AimPoint, target, root.transform)) return false;
             if (next.Kind == AlienAttackKind.SlimePulse && (GroundDistance(target, transform.position) > next.Radius ||
                                                             Mathf.Abs(target.y - transform.position.y) >= 2))
@@ -246,7 +246,7 @@ namespace Unity.MP_FPS {
                         hit = GroundDistance(point, centre) <= m_Pattern.Radius && Mathf.Abs(point.y - centre.y) < 2;
                         break;
                 }
-                var root = manager.GetComponentObject<GhostGameObjectLink>(entity).LinkedInstance;
+                var root = manager.GetComponentData<GhostGameObjectLink>(entity).LinkedInstance;
                 // 几何范围命中后再看场景遮挡，Boss 远程落点还要从出招处确认看得到。
                 if (!hit || !ClearSight(sightOrigin, point, root.transform)) continue;
                 // 远处的落点也不能打到隔墙或藏在其他楼层的玩家。
@@ -285,7 +285,7 @@ namespace Unity.MP_FPS {
             var pose = manager.GetComponentData<LocalTransform>(entity);
             Quaternion rotation = pose.Rotation;
             float height = 1.6f;
-            var player = manager.GetComponentObject<GhostGameObjectLink>(entity).LinkedInstance
+            var player = manager.GetComponentData<GhostGameObjectLink>(entity).LinkedInstance
                 .GetComponent<PlayerGhost>();
             if (player && player.Controller && player.Controller.CharacterController)
                 height = Mathf.Max(.6f, player.Controller.CharacterController.height - .15f);

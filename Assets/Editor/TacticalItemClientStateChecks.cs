@@ -30,8 +30,8 @@ public static class TacticalItemClientStateChecks
         using (var world = new World("Tactical managed-state regression"))
         {
             world.GetOrCreateSystemManaged<TacticalItemsClientSystem>();
-            using var query = world.EntityManager.CreateEntityQuery(typeof(TacticalItemClientState));
-            var owner = world.EntityManager.GetComponentObject<TacticalItemClientState>(query.GetSingletonEntity());
+            using var query = world.EntityManager.CreateEntityQuery(typeof(EntityState<TacticalItemClientState>));
+            var owner = world.EntityManager.GetState<TacticalItemClientState>(query.GetSingletonEntity());
             Require(owner != null && owner.Apply(new TacticalItemOwnerRpc { RaidId = 1, RequestId = 2 }), "Tactical owner state was never constructed.");
             Require(!owner.Apply(new TacticalItemOwnerRpc { RaidId = 1, RequestId = 1 }), "Older owner RPC replaced the accepted snapshot.");
         }

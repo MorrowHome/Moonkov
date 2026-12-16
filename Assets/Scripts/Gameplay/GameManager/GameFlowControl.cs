@@ -3,7 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Unity.Entities;
-using Unity.NetCode;
+using Unity.Netcode;
 using UnityEngine;
 
 namespace Unity.MP_FPS {
@@ -111,12 +111,12 @@ namespace Unity.MP_FPS {
             var shutdowns = new List<Task>();
             for (int i = World.All.Count - 1; i >= 0; i--) {
                 var world = World.All[i];
-                if (world.IsServer() || world.IsClient()) {
+                if (ClientServerWorldExtensions.IsServer(world) || ClientServerWorldExtensions.IsClient(world)) {
                     RaidPersistenceContext persistence = null;
-                    using (var query = world.EntityManager.CreateEntityQuery(typeof(RaidPersistenceContext))) {
+                    using (var query = world.EntityManager.CreateEntityQuery(typeof(EntityState<RaidPersistenceContext>))) {
                         if (!query.IsEmptyIgnoreFilter)
                             persistence =
-                                world.EntityManager.GetComponentObject<RaidPersistenceContext>(
+                                world.EntityManager.GetState<RaidPersistenceContext>(
                                     query.GetSingletonEntity());
                     }
                     // World 释放会启动服务端存档上下文的清理。先留下它提供的任务，再等待所有清理任务一起完成。
@@ -133,7 +133,7 @@ namespace Unity.MP_FPS {
             ConnectionSettings.Instance.GameConnectionState = ConnectionState.State.Disconnected;
             bool requestedDisconnect = false;
             foreach (var world in World.All)
-                if (world.IsClient()) {
+                if (ClientServerWorldExtensions.IsClient(world)) {
                     using var query = world.EntityManager.CreateEntityQuery(ComponentType.ReadOnly<NetworkId>());
                     if (query.TryGetSingletonEntity<NetworkId>(out var networkId)) {
                         requestedDisconnect = true;

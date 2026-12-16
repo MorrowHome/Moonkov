@@ -1,7 +1,8 @@
 // 远征阶段推进与结果收口。每局追踪倒计时和撤离条件，角色撤离、死亡或超时后更新掉落、结果物品清单和存档。
 using Unity.Entities;
 using Unity.Mathematics;
-using Unity.NetCode;
+using Unity.Netcode;
+using Unity.Netcode.NetcodeTime;
 using Unity.Transforms;
 using UnityEngine;
 
@@ -167,12 +168,12 @@ namespace Unity.MP_FPS {
             var persistence = Persistence(ref state);
             if (!ClashEnabled(ref state) && SystemAPI.HasSingleton<RaidLootWorld>())
                 ObserveCampaign(ref state,
-                    state.EntityManager.GetComponentObject<RaidMissionWorld>(
+                    state.EntityManager.GetState<RaidMissionWorld>(
                         SystemAPI.GetSingletonEntity<RaidLootWorld>()));
             UpdateInventoryProtection(ref state, connection);
             if (!ClashEnabled(ref state) && session.ValueRO.Phase == RaidPhase.Active &&
                 (outcome == RaidPhase.Extracted || outcome == RaidPhase.Dead || outcome == RaidPhase.TimedOut) &&
-                state.EntityManager.HasComponent<RaidInventoryState>(connection)) {
+                state.EntityManager.HasComponent<EntityState<RaidInventoryState>>(connection)) {
                 var inventory = GetRaidInventory(ref state, connection);
                 // 撤离前把当前武器已经开始的充能状态结算好，最后保存的是带出那一刻的真实装备余量。
                 if (outcome == RaidPhase.Extracted && SystemAPI.HasComponent<JoinedClient>(connection)) {

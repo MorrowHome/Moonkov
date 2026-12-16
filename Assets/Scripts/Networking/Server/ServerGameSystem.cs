@@ -6,7 +6,7 @@ using Unity.Burst;
 using Unity.CharacterController;
 using Unity.Collections;
 using Unity.Entities;
-using Unity.NetCode;
+using Unity.Netcode;
 using Unity.Physics;
 using Random = Unity.Mathematics.Random;
 using Unity.Transforms;
@@ -44,11 +44,11 @@ namespace Unity.MP_FPS {
             _joinedClientLookup = state.GetComponentLookup<JoinedClient>();
             // 本局共用的箱子、任务、在线列表和机器人注册表留在服务端自己的 World 里。不同 World 不会共享一份对局记录。
             var lootEntity = state.EntityManager.CreateSingleton(new RaidLootWorld());
-            state.EntityManager.AddComponentObject(lootEntity, new RaidLootContainers());
-            state.EntityManager.AddComponentObject(lootEntity, new RaidMissionWorld());
-            state.EntityManager.AddComponentObject(lootEntity, new BountyClashWorld());
-            state.EntityManager.AddComponentObject(lootEntity, new OnlineRaidWorld());
-            state.EntityManager.AddComponentObject(lootEntity, new ClashBotRegistry());
+            state.EntityManager.AddState(lootEntity, new RaidLootContainers());
+            state.EntityManager.AddState(lootEntity, new RaidMissionWorld());
+            state.EntityManager.AddState(lootEntity, new BountyClashWorld());
+            state.EntityManager.AddState(lootEntity, new OnlineRaidWorld());
+            state.EntityManager.AddState(lootEntity, new ClashBotRegistry());
             m_PersistenceEntity = state.EntityManager.CreateEntity();
         }
 
@@ -70,7 +70,7 @@ namespace Unity.MP_FPS {
             if (SystemAPI.HasSingleton<DisableCharacterDynamicContacts>())
                 state.EntityManager.DestroyEntity(SystemAPI.GetSingletonEntity<DisableCharacterDynamicContacts>());
             // 有竞技场标记时走临时装备玩法分支。远征和极速赏金继续经过下面的档案、背包、生存与战局步骤。
-            if (SystemAPI.ManagedAPI.HasSingleton<ArenaMatch>()) {
+            if (SystemAPI.HasSingleton<EntityState<ArenaMatch>>()) {
                 HandleArena(ref state, ecb);
                 return;
             }
@@ -79,7 +79,7 @@ namespace Unity.MP_FPS {
             PollRetainedRaids(ref state, ecb);
             _joinedClientLookup.Update(ref state);
             HandleJoinRequests(ref state, gameplayMapsEntity, playerEntityPrefabs, ecb);
-            state.EntityManager.GetComponentObject<RaidMissionWorld>(SystemAPI.GetSingletonEntity<RaidLootWorld>())
+            state.EntityManager.GetState<RaidMissionWorld>(SystemAPI.GetSingletonEntity<RaidLootWorld>())
                 .BackendCompatible = persistence.MissionsSupported;
             if (MoonRaidMap.Active != null) EnsureRaidInventories(ref state);
             // 角色活着时先扣本帧生存资源、处理战术物品，然后处理死亡和撤出。死亡已经发生的人不会又同时走撤离成功。
@@ -94,7 +94,7 @@ namespace Unity.MP_FPS {
             ref SystemState state,
             EntityCommandBuffer ecb,
             DynamicBuffer<ClientsMap> clientsMap,
-            NativeArray<NetCodeConnectionEvent>.ReadOnly connectionEventsForTick) {
+            NativeArray<NetcodeConnectionEvent>.ReadOnly connectionEventsForTick) {
             //维护客户端索引表容量。
             foreach (var evt in connectionEventsForTick) {
                 // 首次上报连接时把编号和连接实体塞进映射。玩家角色还要等入场流程，映射里的角色位置可以暂时是空的。
@@ -226,7 +226,7 @@ namespace Unity.MP_FPS {
             // 输入 Ghost 的所有者已绑定到连接，现在才实例化有动作和血量的玩家角色。两者靠组件里的实体引用衔接。
             var playerEntity = ecb.Instantiate(playerEntityPrefab);
             // 未使用正式远征地图时可能没有出战库存。此处按该连接已读到的档案提取随身装备，拿不到档案才从空图开始。
-            if (MoonRaidMap.Active == null && !state.EntityManager.HasComponent<RaidInventoryState>(connectionEntity)) {
+            if (MoonRaidMap.Active == null && !state.EntityManager.HasComponent<EntityState<RaidInventoryState>>(connectionEntity)) {
                 var context = Persistence(ref state);
                 var graph =
                     context.Profiles.TryGetValue(connectionEntity, out var profile) &&
@@ -265,7 +265,7 @@ namespace Unity.MP_FPS {
                 playerState.ClashTeam = arenaPlayer.Team;
                 playerState.ClashLife = ClashLife.Waiting;
                 playerState.ClashMaxHealthFraction = 1;
-                var match = SystemAPI.ManagedAPI.GetSingleton<ArenaMatch>();
+                var match = state.EntityManager.GetState<ArenaMatch>(SystemAPI.GetSingletonEntity<EntityState<ArenaMatch>>());
                 if (match.Classic != null) ClassicDust2Map.InitializeAir(ref playerState);
                 ecb.AddComponent(playerEntity,
                     new ClashPlayer { ParticipantId = arenaPlayer.Id, TeamId = arenaPlayer.Team, Epoch = match.Epoch });
@@ -280,7 +280,7 @@ namespace Unity.MP_FPS {
                     { Position = spawnPoint.Position, Rotation = spawnPoint.Rotation, Scale = 1.0f };
                 if (!string.IsNullOrEmpty(onlineProfile?.OnlineInstanceId))
                     spawn = state.EntityManager
-                        .GetComponentObject<OnlineRaidWorld>(SystemAPI.GetSingletonEntity<RaidLootWorld>())
+                        .GetState<OnlineRaidWorld>(SystemAPI.GetSingletonEntity<RaidLootWorld>())
                         .Spawn(onlineProfile.OnlineTeam, spawn);
                 ecb.SetComponent(playerEntity, spawn);
             }

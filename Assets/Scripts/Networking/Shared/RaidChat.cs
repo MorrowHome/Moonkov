@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.Text;
 using Unity.Collections;
 using Unity.Entities;
-using Unity.NetCode;
+using Unity.Netcode;
 
 namespace Unity.MP_FPS {
     public enum RaidChatChannel : byte {
@@ -108,7 +108,7 @@ namespace Unity.MP_FPS {
         }
     }
 
-    public sealed class RaidChatClientState : IComponentData {
+    public sealed class RaidChatClientState {
         public ulong Session;
         public bool TeamAvailable;
         public uint NextRequest, PendingRequest, LastSequence, AnnouncementSequence;

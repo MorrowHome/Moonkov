@@ -10,8 +10,8 @@ using Unity.MP_FPS;
 using Unity.MP_FPS.Client;
 using Unity.MP_FPS.Inventory;
 using Unity.MP_FPS.Missions;
-using Unity.NetCode;
-using Unity.Networking.Transport;
+using Unity.Netcode;
+
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -166,7 +166,7 @@ public static class MoonkovRaidActionChecks
             using var world=new World("Raid action server requests",WorldFlags.GameServer);
             var em=world.EntityManager;var handle=world.GetOrCreateSystem<ServerGameSystem>();
             using var lootQuery=em.CreateEntityQuery(typeof(RaidLootWorld));
-            var caches=em.GetComponentObject<RaidLootContainers>(lootQuery.GetSingletonEntity());caches.Initialize(1,null,map);
+            var caches=em.GetState<RaidLootContainers>(lootQuery.GetSingletonEntity());caches.Initialize(1,null,map);
             Entity Actor(out RaidInventoryState inventory)
             {
                 var player=em.CreateEntity(typeof(PredictedPlayerGhost),typeof(LocalTransform));
@@ -174,7 +174,7 @@ public static class MoonkovRaidActionChecks
                 var connection=em.CreateEntity(typeof(RaidSession),typeof(JoinedClient));
                 em.SetComponentData(connection,new RaidSession {RaidId=7,Phase=RaidPhase.Active});
                 em.SetComponentData(connection,new JoinedClient {PlayerEntity=player});
-                inventory=Inventory();em.AddComponentObject(connection,inventory);return connection;
+                inventory=Inventory();em.AddState(connection,inventory);return connection;
             }
             var a=Actor(out var inventory);var b=Actor(out var other);var player=em.GetComponentData<JoinedClient>(a).PlayerEntity;
             var eater=Actor(out var eatingInventory);
@@ -543,7 +543,7 @@ public static class MoonkovRaidActionChecks
         update.Sequence=5;update.Removed=true;client.Receive(update);
         for(uint sequence=6;sequence<5006;sequence++)client.Receive(new RaidGroundItemMarkerRpc {Sequence=sequence,LootId=(int)sequence+100,Removed=true,Deleted=true});
         update.Sequence=1;client.Receive(update);
-        var sequences=(System.Collections.IDictionary)typeof(RaidDeathBagClientState).GetField("m_Sequences",BindingFlags.NonPublic|BindingFlags.Instance).GetValue(client);
+        var sequences=(System.Collections.IDictionary)typeof(EntityState<RaidDeathBagClientState>).GetField("m_Sequences",BindingFlags.NonPublic|BindingFlags.Instance).GetValue(client);
         Check(sequences.Count<=4096 && !client.Bags.ContainsKey(id),"Client tombstones grow or old packet resurrects marker");
         var position=new Vector3(25000,0,25000);var overlaps=new RaidDeathBagClientState();
         var bagA=new RaidCorpseRpc {LootId=100,Version=1,CharacterIndex=RaidLootContainers.DroppedItemCharacterIndex,Position=position,Rotation=quaternion.identity};
@@ -573,7 +573,7 @@ public static class MoonkovRaidActionChecks
         typeof(RaidMissionSite).GetMethod("OnEnable",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(site,null);
         Check(RaidMissionSite.Active==site,"Mission fixture did not register active site");
         var em=world.EntityManager;using var query=em.CreateEntityQuery(typeof(RaidLootWorld));
-        var context=em.GetComponentObject<RaidMissionWorld>(query.GetSingletonEntity());
+        var context=em.GetState<RaidMissionWorld>(query.GetSingletonEntity());
         context.Site=site;context.WorldId=Guid.NewGuid().ToString("D");context.Director=new MissionDirector(1,24);
         context.Operation=new MissionOperation(context.WorldId,Guid.NewGuid().ToString("D"),1,MissionCatalog.Archive(),24);
         context.DefinitionIndex=1;context.Epoch=1;

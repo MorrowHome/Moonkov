@@ -6,7 +6,8 @@ using Unity.Collections;
 using Unity.Entities;
 using Unity.MP_FPS;
 using Unity.MP_FPS.SpiderLab;
-using Unity.NetCode;
+using Unity.Netcode;
+using Unity.Netcode.NetcodeTime;
 using Unity.Transforms;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -129,7 +130,7 @@ public static partial class AlienEnemyChecks
             Action = ambush ? AlienAction.Ambush : AlienAction.Roam });
         manager.SetComponentData(entity, new PredictedPlayerGhost { MaxHealth = 100, CurrentHealth = 100 });
         manager.SetComponentData(entity, new GhostOwner { NetworkId = id }); manager.SetComponentData(entity, LocalTransform.FromPositionRotation(position, rotation ?? Quaternion.identity));
-        manager.AddComponentObject(entity, new GhostGameObjectLink { LinkedInstance = ghost });
+        manager.AddComponentData(entity, new GhostGameObjectLink { LinkedInstance = ghost });
         ghost.LinkGhost(world, entity, role); return actor;
     }
     private static GhostGameObject Humanoid(Transform holder, World world, Vector3 position, bool pmc, int owner)
@@ -141,7 +142,7 @@ public static partial class AlienEnemyChecks
         var entity = manager.CreateEntity(typeof(GhostGameObjectGuid), typeof(PredictedPlayerGhost), typeof(GhostOwner), typeof(LocalTransform));
         manager.SetComponentData(entity, new PredictedPlayerGhost { MaxHealth = 100, CurrentHealth = 100 });
         manager.SetComponentData(entity, new GhostOwner { NetworkId = owner }); manager.SetComponentData(entity, LocalTransform.FromPosition(position));
-        manager.AddComponentObject(entity, new GhostGameObjectLink { LinkedInstance = ghost });
+        manager.AddComponentData(entity, new GhostGameObjectLink { LinkedInstance = ghost });
         if (pmc) manager.AddComponent<DollSingerEnemy>(entity);
         ghost.LinkGhost(world, entity, MultiplayerRole.Server);
         // In Edit Mode Awake/Start do not run. Target eligibility uses the real type;

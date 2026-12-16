@@ -9,7 +9,7 @@ using Unity.Mathematics;
 using Unity.MP_FPS;
 using Unity.MP_FPS.Inventory;
 using Unity.MP_FPS.Missions;
-using Unity.NetCode;
+using Unity.Netcode;
 using Unity.Networking.Transport;
 using Unity.Transforms;
 using UnityEngine;
@@ -21,9 +21,9 @@ public static class MissionTransportChecks
 {
     private sealed class UdpDrivers : INetworkStreamDriverConstructor
     {
-        public void CreateClientDriver(World world, ref NetworkDriverStore store, NetDebug debug)
+        public void CreateClientDriver(NetcodeWorld world, ref NetworkDriverStore store, NetDebug debug)
         { var d = new NetworkDriverStore.NetworkDriverInstance { driver = NetworkDriver.Create(new UDPNetworkInterface()) }; DefaultDriverBuilder.CreateClientPipelines(ref d); store.RegisterDriver(TransportType.Socket, d); }
-        public void CreateServerDriver(World world, ref NetworkDriverStore store, NetDebug debug)
+        public void CreateServerDriver(NetcodeWorld world, ref NetworkDriverStore store, NetDebug debug)
         { var d = new NetworkDriverStore.NetworkDriverInstance { driver = NetworkDriver.Create(new UDPNetworkInterface()) }; DefaultDriverBuilder.CreateServerPipelines(ref d); store.RegisterDriver(TransportType.Socket, d); }
     }
     private static double s_Time;
@@ -94,8 +94,8 @@ public static class MissionTransportChecks
             void Pump(Func<bool> done) { for (int i = 0; i < 400; i++) { Tick(worlds); if (done()) return; } throw new TimeoutException("Mission UDP fixture timed out."); }
             Connect(a); Pump(() => All<NetworkId>(a).Length == 1 && All<NetworkId>(server).Length == 1);
             var manager = server.EntityManager; var handle = server.GetOrCreateSystem<ServerGameSystem>();
-            var loot = manager.GetComponentObject<RaidLootContainers>(Single<RaidLootWorld>(server)); loot.Initialize(1, null, map);
-            var context = manager.GetComponentObject<RaidMissionWorld>(Single<RaidLootWorld>(server));
+            var loot = manager.GetState<RaidLootContainers>(Single<RaidLootWorld>(server)); loot.Initialize(1, null, map);
+            var context = manager.GetState<RaidMissionWorld>(Single<RaidLootWorld>(server));
             context.Site = site; context.WorldId = Guid.NewGuid().ToString("D"); context.Director = new MissionDirector(37, s_Time);
             context.Epoch = 1; context.DefinitionIndex = 0;
             context.Operation = new MissionOperation(context.WorldId, Guid.NewGuid().ToString("D"), 1, definition, s_Time);
@@ -108,7 +108,7 @@ public static class MissionTransportChecks
                 manager.SetComponentData(player, new PredictedPlayerGhost { CurrentHealth = 100, MaxHealth = 100 });
                 manager.AddComponentData(connection, new JoinedClient { PlayerEntity = player });
                 manager.AddComponentData(connection, new RaidSession { RaidId = 1, Phase = RaidPhase.Active, TimeLeft = 600, SettlementId = Guid.NewGuid().ToString("D") });
-                manager.AddComponentObject(connection, new RaidInventoryState { RaidId = 1, Graph = InventoryGraph.Create(false, false) });
+                manager.AddState(connection, new RaidInventoryState { RaidId = 1, Graph = InventoryGraph.Create(false, false) });
                 return connection;
             }
             var ca = AddActor(a);
@@ -144,7 +144,7 @@ public static class MissionTransportChecks
             foreach (var client in new[] { a, b }) Send(client, new RaidLootMoveRpc { RaidId = 1, LootId = context.OutputLootId, RequestId = 2,
                 ExpectedVersion = 1, ExpectedLootVersion = cache.Version, ItemId = artifact, Parent = "pockets", Region = "1" });
             Pump(() => All<RaidLootMoveRpc>(server).Length == 2); Process(server, handle, "HandleLootRequests");
-            var ia = manager.GetComponentObject<RaidInventoryState>(ca); var ib = manager.GetComponentObject<RaidInventoryState>(cb);
+            var ia = manager.GetState<RaidInventoryState>(ca); var ib = manager.GetState<RaidInventoryState>(cb);
             Check(new[] { ia, ib }.Count(i => i.Graph.Find(artifact) != null) == 1 && cache.Find(artifact) == null, "UDP artifact race has one owner");
             var owner = ia.Graph.Find(artifact) != null ? ca : cb;
             ref var system = ref server.Unmanaged.GetUnsafeSystemRef<ServerGameSystem>(handle); ref var state = ref server.Unmanaged.ResolveSystemStateRef(handle);

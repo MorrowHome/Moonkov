@@ -1,7 +1,7 @@
 // 在线远征断线后保留原来的角色和背包一小段时间。新连接认证成同一人就接回原角色，角色死亡、超时或过期则对原战局结算。
 using Unity.Collections;
 using Unity.Entities;
-using Unity.NetCode;
+using Unity.Netcode;
 
 namespace Unity.MP_FPS {
     public struct RaidDetached : IComponentData {
@@ -11,7 +11,7 @@ namespace Unity.MP_FPS {
     public partial struct ServerGameSystem {
         public void RaidDisconnectBeforeCleanup(ref SystemState state) {
             if (MoonRaidMap.Active == null || ClashEnabled(ref state) ||
-                SystemAPI.ManagedAPI.HasSingleton<ArenaMatch>())
+                SystemAPI.HasSingleton<EntityState<ArenaMatch>>())
                 return;
             // 这里只看真的带了远征会话的连接。断线时先尝试保留，条件不满足就按失败交给结算。
             using var query =
@@ -55,7 +55,7 @@ namespace Unity.MP_FPS {
                 // 断线取消手上仍在读条的动作，关闭搜刮窗口。恢复时保留已确认库存，但不能继续占着箱子或消耗尚未用完的道具。
                 inventory.CancelActions();
                 inventory.OpenedLootId = -1;
-                manager.AddComponentObject(holder, inventory);
+                manager.AddState(holder, inventory);
             }
             if (manager.HasBuffer<LinkedEntityGroup>(connection)) {
                 var links = manager.GetBuffer<LinkedEntityGroup>(connection);
@@ -117,7 +117,7 @@ namespace Unity.MP_FPS {
                     inventory.LastSentVersion = -1;
                     inventory.LastSentLootVersion = -1;
                     inventory.NextDeathBagResync = 0;
-                    manager.AddComponentObject(connection, inventory);
+                    manager.AddState(connection, inventory);
                 }
                 int owner = manager.GetComponentData<NetworkId>(connection).Value;
                 // 用新连接的 NetworkId 新建输入 Ghost 并改角色归属，角色本身和档案仍是原局的。
@@ -160,7 +160,7 @@ namespace Unity.MP_FPS {
         }
 
         private void SettleDisconnectedRaid(ref SystemState state, Entity connection) {
-            if (SystemAPI.ManagedAPI.HasSingleton<ArenaMatch>()) return;
+            if (SystemAPI.HasSingleton<EntityState<ArenaMatch>>()) return;
             var manager = state.EntityManager;
             if (!manager.Exists(connection) || !manager.HasComponent<RaidSession>(connection)) return;
             var session = manager.GetComponentData<RaidSession>(connection);

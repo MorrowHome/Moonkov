@@ -4,7 +4,8 @@
 
 ## 资源与构建
 
-- 用 Unity `6000.5.10f1`、Git 和 Git LFS。日常分支为 `develop`。分支、提交与单 Editor 约定见 [AGENTS.md](AGENTS.md)。
+- 用 Unity `6000.7.0f1`、Git 和 Git LFS。日常分支为 `develop`。分支、提交与单 Editor 约定见 [AGENTS.md](AGENTS.md)。
+- Entities 6.7 不再支持用类实现组件。场景对象用结构体和 `UnityObjectRef<T>`。普通 C# 状态按 World 保存。新增类型要在 [EntityState.cs](Assets/Scripts/Networking/Shared/EntityState.cs) 注册。用 `AddState` 写入，用 `GetState` 读取，查询用 `EntityState<T>`。
 - 主菜单场景是 `MainMenu`。标准远征和极速赏金使用 `TheophilusGameScene`。竞技场仍使用模板的 `GameScene`。删样例时要查构建场景的传递依赖、其他资源的直接引用、项目设置和代码按名称加载的路径。[场景选择](Assets/Scripts/Gameplay/GameManager/SceneLoader.cs)
 - 经典爆破需要本地沙 2。迁移机器时备份 `Assets/LocalMaps/Dust2`、同名目录的 `.meta` 和目录内的 `.meta`。原始美术工作文件也可能只在 `LocalData/OriginalSources`。清理磁盘前单独核对本地资源和只有本机保存的 LFS 对象。[资源管理约定](Docs/GitAssetPolicy.md)
 - 中文 UI 字体通过本地化表里的 GUID 加载。打包要让 Addressables 随 Player 构建，并把字体 GUID 写入 Catalog。构建前检查会核对两项设置。[构建检查](Assets/Editor/MoonkovPlayerBuildChecks.cs)

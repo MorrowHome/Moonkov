@@ -4,7 +4,7 @@ using System.Reflection;
 using Unity.Entities;
 using Unity.MP_FPS;
 using Unity.MP_FPS.Missions;
-using Unity.NetCode;
+using Unity.Netcode;
 using Unity.Transforms;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -112,7 +112,7 @@ public static class MissionUIReview
             Set("m_StateQuery", manager.CreateEntityQuery(typeof(RaidClientState)));
             Set("m_PlayerQuery", manager.CreateEntityQuery(typeof(LocalTransform)));
             Set("m_ConnectionQuery", manager.CreateEntityQuery(typeof(NetworkId), typeof(NetworkStreamInGame)));
-            Set("m_InventoryQuery", manager.CreateEntityQuery(typeof(RaidInventoryClientState)));
+            Set("m_InventoryQuery", manager.CreateEntityQuery(typeof(EntityState<RaidInventoryClientState>)));
             s_SiteObject = UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(RaidMissionAuthoring.Folder + "/MC00MissionSite.prefab"));
             var notice = new Label("NATIVE UNITY UI · LOCAL FIXTURE · NO PROFILE WRITES") { pickingMode = PickingMode.Ignore };
             notice.style.position = Position.Absolute; notice.style.bottom = 4; notice.style.left = 8; notice.style.color = Color.white; s_Root.Add(notice);

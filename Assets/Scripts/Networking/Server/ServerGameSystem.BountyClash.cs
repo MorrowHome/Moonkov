@@ -7,12 +7,12 @@ using System.Linq;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
-using Unity.NetCode;
+using Unity.Netcode;
 using Unity.Transforms;
 using UnityEngine;
 
 namespace Unity.MP_FPS {
-    public sealed class BountyClashWorld : IComponentData {
+    public sealed class BountyClashWorld {
         public BountyClashMatch Match;
         public int Epoch;
         public int NextBotOwner = -100000;
@@ -36,7 +36,7 @@ namespace Unity.MP_FPS {
         // 首次读取时按地图配置建立比赛轮次、出生点与区域。设定缺失或验证没通过时，客户端收到地图未就绪。
         private BountyClashWorld ClashWorld(ref SystemState state) {
             var entity = SystemAPI.GetSingletonEntity<RaidLootWorld>();
-            var world = state.EntityManager.GetComponentObject<BountyClashWorld>(entity);
+            var world = state.EntityManager.GetState<BountyClashWorld>(entity);
             if (world.Match == null && BountyClashArenaSettings.Active) {
                 var arena = BountyClashArenaSettings.Active.Definition;
                 if (arena != null && arena.Validate() == null) {
@@ -109,9 +109,9 @@ namespace Unity.MP_FPS {
                 p.NetworkId = newOwner;
                 ecb.AddComponent(connection, session);
                 ecb.AddComponent(connection, oldJoined);
-                if (state.EntityManager.HasComponent<RaidInventoryState>(old))
-                    state.EntityManager.AddComponentObject(connection,
-                        state.EntityManager.GetComponentObject<RaidInventoryState>(old));
+                if (state.EntityManager.HasComponent<EntityState<RaidInventoryState>>(old))
+                    state.EntityManager.AddState(connection,
+                        state.EntityManager.GetState<RaidInventoryState>(old));
                 if (state.EntityManager.Exists(oldJoined.PlayerEntity)) {
                     var player = oldJoined.PlayerEntity;
                     var prefabs = SystemAPI.GetSingleton<PlayerEntityPrefabs>();
@@ -204,7 +204,7 @@ namespace Unity.MP_FPS {
                 throw new InvalidOperationException("Bounty Clash owner transfer rejected for participant " + p.Id);
             }
             if (context.Inventories.TryGetValue(holder, out var inventory))
-                manager.AddComponentObject(holder, inventory);
+                manager.AddState(holder, inventory);
             var joined = SystemAPI.GetComponent<JoinedClient>(connection);
             if (manager.HasBuffer<LinkedEntityGroup>(connection)) {
                 var links = manager.GetBuffer<LinkedEntityGroup>(connection);
@@ -438,7 +438,7 @@ namespace Unity.MP_FPS {
                         h.ControllerState.Stance = DollSinger.DollSingerStance.Prone;
                         h.AccumulatedMovement = float3.zero;
                         if (state.EntityManager.HasComponent<PlayerControllerLink>(player))
-                            state.EntityManager.GetComponentObject<PlayerControllerLink>(player).Controller
+                            state.EntityManager.GetComponentData<PlayerControllerLink>(player).Controller
                                 ?.ApplyStanceCapsule(DollSinger.DollSingerStance.Prone);
                     }
                     SystemAPI.SetComponent(player, h);

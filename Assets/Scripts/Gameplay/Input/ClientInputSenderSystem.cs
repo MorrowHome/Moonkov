@@ -1,7 +1,8 @@
 // 这里把每帧采到的操作写进按 tick 编号的指令缓冲。NetCode 从缓冲发送指令，客户端预测也从同一缓冲取操作。
 using Unity.MP_FPS;
 using Unity.Entities;
-using Unity.NetCode;
+using Unity.Netcode;
+using Unity.Netcode.NetcodeTime;
 
 [UpdateInGroup(typeof(GhostInputSystemGroup))]
 [UpdateAfter(typeof(ClientInputReaderSystem))]
@@ -30,7 +31,7 @@ public partial class ClientInputSenderSystem : SystemBase {
                 m_PreviouslySentTick = tick;
             } else {
                 m_InProgressCommandInput.UpdateFrom(in movement.ValueRO);
-                if (buffer.GetDataAtTick(tick, out var previous) && previous.Tick == tick) {
+                if (CommandDataUtility.GetDataAtTick(buffer, tick, out var previous) && previous.Tick == tick) {
                     command = previous;
                     if (blocked) command.SetFrom(in movement.ValueRO);
                     else command.UpdateFrom(in movement.ValueRO);
@@ -38,7 +39,7 @@ public partial class ClientInputSenderSystem : SystemBase {
                     command.SetFrom(in movement.ValueRO);
                 }
             }
-            buffer.AddCommandData(command);
+            CommandDataUtility.AddCommandData(buffer, command);
         }
     }
 }

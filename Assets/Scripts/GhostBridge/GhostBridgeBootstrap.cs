@@ -3,7 +3,7 @@
 using Unity.Scenes.Editor;
 #endif
 using Unity.Entities;
-using Unity.NetCode;
+using Unity.Netcode;
 using UnityEngine;
 using Hash128 = Unity.Entities.Hash128;
 

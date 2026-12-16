@@ -455,7 +455,7 @@ namespace Unity.MP_FPS {
             if (!m_Transfer) return;
             DollSingerHaloAim recipient = null;
             if (World.EntityManager.HasComponent<GhostGameObjectLink>(ghost.HaloTransferTarget)) {
-                var link = World.EntityManager.GetComponentObject<GhostGameObjectLink>(ghost.HaloTransferTarget);
+                var link = World.EntityManager.GetComponentData<GhostGameObjectLink>(ghost.HaloTransferTarget);
                 if (link.LinkedInstance &&
                     link.LinkedInstance.TryGetComponent<DollSingerNetworkPresentation>(out var other))
                     recipient = other.m_Halo;

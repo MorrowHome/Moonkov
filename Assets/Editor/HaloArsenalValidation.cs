@@ -4,7 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using Unity.Entities;
-using Unity.NetCode;
+using Unity.Netcode;
 using Unity.Transforms;
 using UnityEditor;
 using UnityEngine;
@@ -171,7 +171,7 @@ public static class HaloArsenalValidation
                 var root=new GameObject(name);SceneManager.MoveGameObjectToScene(root,target);root.transform.position=position;root.layer=LayerMask.NameToLayer("ServerPlayer");
                 root.AddComponent<SphereCollider>().radius=.2f;var extra=new GameObject("second limb collider");extra.transform.SetParent(root.transform,false);extra.layer=root.layer;extra.AddComponent<SphereCollider>().radius=.12f;
                 var ghost=root.AddComponent<GhostGameObject>();var health=new PredictedPlayerGhost{CurrentHealth=1000,MaxHealth=1000};if(body)RaidHealth.Initialize(ref health);
-                var entity=manager.CreateEntity(typeof(PredictedPlayerGhost));manager.SetComponentData(entity,health);manager.AddComponentObject(entity,new GhostGameObjectLink{LinkedInstance=ghost});
+                var entity=manager.CreateEntity(typeof(PredictedPlayerGhost));manager.SetComponentData(entity,health);manager.AddComponentData(entity,new GhostGameObjectLink{LinkedInstance=ghost});
                 if(owner.HasValue)manager.AddComponentData(entity,new GhostOwner{NetworkId=owner.Value});return entity;
             }
             var alien=Victim("Alien without GhostOwner",new Vector3(1,0,0),scene,null);
@@ -228,16 +228,16 @@ public static class HaloArsenalValidation
         {
             var victim=new GameObject("Unowned alien projectile victim");SceneManager.MoveGameObjectToScene(victim,scene);victim.layer=LayerMask.NameToLayer("ServerPlayer");victim.AddComponent<SphereCollider>().radius=.5f;
             var target=manager.CreateEntity(typeof(GhostGameObjectGuid),typeof(PredictedPlayerGhost));
-            var ghost=victim.AddComponent<GhostGameObject>();ghost.LinkGhost(world,target,MultiplayerRole.Server);manager.AddComponentObject(target,new GhostGameObjectLink{LinkedInstance=ghost});
+            var ghost=victim.AddComponent<GhostGameObject>();ghost.LinkGhost(world,target,MultiplayerRole.Server);manager.AddComponentData(target,new GhostGameObjectLink{LinkedInstance=ghost});
             var flank=new GameObject("Off-ray splash victim");SceneManager.MoveGameObjectToScene(flank,scene);flank.transform.position=new Vector3(.8f,0,-.7f);flank.layer=victim.layer;flank.AddComponent<SphereCollider>().radius=.12f;
-            var flankEntity=manager.CreateEntity(typeof(GhostGameObjectGuid),typeof(PredictedPlayerGhost));var flankGhost=flank.AddComponent<GhostGameObject>();flankGhost.LinkGhost(world,flankEntity,MultiplayerRole.Server);manager.AddComponentObject(flankEntity,new GhostGameObjectLink{LinkedInstance=flankGhost});
+            var flankEntity=manager.CreateEntity(typeof(GhostGameObjectGuid),typeof(PredictedPlayerGhost));var flankGhost=flank.AddComponent<GhostGameObject>();flankGhost.LinkGhost(world,flankEntity,MultiplayerRole.Server);manager.AddComponentData(flankEntity,new GhostGameObjectLink{LinkedInstance=flankGhost});
             var listenerRoot=new GameObject("Idle PMC listening for projectile blasts");SceneManager.MoveGameObjectToScene(listenerRoot,scene);
             listenerRoot.transform.position=new Vector3(7,0,-2);
             var listener=manager.CreateEntity(typeof(DollSingerEnemy),typeof(Simulate),typeof(LocalTransform),typeof(PredictedPlayerGhost));
             manager.SetComponentData(listener,LocalTransform.FromPosition(new Unity.Mathematics.float3(7,0,-2)));
             var listenerHealth=new PredictedPlayerGhost();RaidHealth.Initialize(ref listenerHealth);manager.SetComponentData(listener,listenerHealth);
-            var listenerBrain=new DollSingerEnemyBrain();manager.AddComponentObject(listener,listenerBrain);
-            manager.AddComponentObject(listener,new GhostGameObjectLink{LinkedInstance=listenerRoot.AddComponent<GhostGameObject>()});
+            var listenerBrain=new DollSingerEnemyBrain();manager.AddState(listener,listenerBrain);
+            manager.AddComponentData(listener,new GhostGameObjectLink{LinkedInstance=listenerRoot.AddComponent<GhostGameObject>()});
             Physics.SyncTransforms();scene.GetPhysicsScene().Simulate(.02f);
             foreach(var entry in HaloArsenal.Entries)
             {

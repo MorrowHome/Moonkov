@@ -2,7 +2,7 @@
 // 战局会记已生成的数量，队友阵亡后不会把配额刷新出来。
 using System.Collections.Generic;
 using Unity.Entities;
-using Unity.NetCode;
+using Unity.Netcode;
 using Unity.Transforms;
 using UnityEngine;
 using UnityEngine.AI;
@@ -60,7 +60,7 @@ namespace Unity.MP_FPS {
                     var actor = SpawnActor(map, prefab, point, now, character);
                     SetExpeditionSquad(actor, session.ExpeditionSquadId, session.SpawnedCompanions,
                         session.RequestedCompanions, owner, lanCoop);
-                    var brain = EntityManager.GetComponentObject<DollSingerEnemyBrain>(actor);
+                    var brain = EntityManager.GetState<DollSingerEnemyBrain>(actor);
                     brain.CompanionConnection = connection;
                     brain.Yaw = yaw;
                     var companion = EntityManager.GetComponentData<PredictedPlayerGhost>(actor);

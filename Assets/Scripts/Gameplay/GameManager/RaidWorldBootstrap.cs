@@ -1,7 +1,7 @@
 using System;
 using Unity.Entities;
 using Unity.GhostBridge;
-using Unity.NetCode;
+using Unity.Netcode;
 using Unity.Services.Multiplayer;
 using UnityEngine;
 
@@ -74,8 +74,8 @@ namespace Unity.MP_FPS {
                     Mode = GameSettings.Instance.RequestedMode,
                     RulesVersion = GameSettings.Instance.RequestedRulesVersion
                 });
-            if (world.IsServer() && ArenaMatch.UsesTemporaryKit(GameSettings.Instance.RequestedMode))
-                world.EntityManager.AddComponentObject(entity, new ArenaMatch(GameSettings.Instance.RequestedMode));
+            if (ClientServerWorldExtensions.IsServer(world) && ArenaMatch.UsesTemporaryKit(GameSettings.Instance.RequestedMode))
+                world.EntityManager.AddState(entity, new ArenaMatch(GameSettings.Instance.RequestedMode));
         }
 
         internal static void DestroyLocalSimulationWorld() {

@@ -7,8 +7,8 @@ using Unity.Mathematics;
 using Unity.MP_FPS;
 using Unity.MP_FPS.DollSinger;
 using Unity.MP_FPS.Inventory;
-using Unity.NetCode;
-using Unity.Networking.Transport;
+using Unity.Netcode;
+
 using Unity.Transforms;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -145,9 +145,9 @@ public static class HaloSupportChecks
         var hands=f.World.GetOrCreateSystemManaged<RaidHandActionSystem>();
         using var connections=em.CreateEntityQuery(typeof(JoinedClient),typeof(RaidSession));var connection=connections.GetSingletonEntity();
         em.SetComponentData(connection,new RaidSession{RaidId=7,Phase=RaidPhase.Active});
-        var inventory=new RaidInventoryState{Graph=InventoryGraph.Create(false),RaidId=7};em.AddComponentObject(connection,inventory);
+        var inventory=new RaidInventoryState{Graph=InventoryGraph.Create(false),RaidId=7};em.AddState(connection,inventory);
         using var lootQuery=em.CreateEntityQuery(typeof(RaidLootWorld));
-        var caches=em.GetComponentObject<RaidLootContainers>(lootQuery.GetSingletonEntity());caches.Initialize(1,null,map);
+        var caches=em.GetState<RaidLootContainers>(lootQuery.GetSingletonEntity());caches.Initialize(1,null,map);
         var process=(LootHandler)typeof(ServerGameSystem).GetMethod("HandleLootRequests",BindingFlags.Instance|BindingFlags.NonPublic).CreateDelegate(typeof(LootHandler));
         var refresh=(LootRefresh)typeof(ServerGameSystem).GetMethod("RefreshLootAccess",BindingFlags.Instance|BindingFlags.NonPublic).CreateDelegate(typeof(LootRefresh));
         uint request=0;double now=1;
@@ -256,7 +256,7 @@ public static class HaloSupportChecks
                 clients[owner] = new ClientsMap { ConnectionEntity = connection };
             }
             var go = new GameObject("Actor " + nextGhost); go.transform.SetParent(Root.transform); go.transform.position = point;
-            Manager.AddComponentObject(actor, new GhostGameObjectLink { LinkedInstance = go.AddComponent<GhostGameObject>() });
+            Manager.AddComponentData(actor, new GhostGameObjectLink { LinkedInstance = go.AddComponent<GhostGameObject>() });
             return actor;
         }
         internal PredictedPlayerGhost State(Entity e) => Manager.GetComponentData<PredictedPlayerGhost>(e);
@@ -269,8 +269,9 @@ public static class HaloSupportChecks
             var input = new PlayerInput { HaloTransferGhostId = ghost.ghostId, HaloTransferSpawnTick = ghost.spawnTick.SerializedData };
             input.SetFlag(PlayerInput.InputFlag.HaloTransfer, true); input.SetFlag(PlayerInput.InputFlag.HaloGuard, guard); return input;
         }
-        internal void Input(Entity e, PlayerInput input) => Manager.GetBuffer<ClientCommandInput>(Manager.GetComponentData<PlayerClientCommandInputLookup>(e).ClientCommandInputEntity)
-            .AddCommandData(new ClientCommandInput { Tick = new NetworkTick(Tick), PlayerInput = input });
+        internal void Input(Entity e, PlayerInput input) => CommandDataUtility
+            .AddCommandData(Manager.GetBuffer<ClientCommandInput>(Manager.GetComponentData<PlayerClientCommandInputLookup>(e).ClientCommandInputEntity)
+, new ClientCommandInput { Tick = new NetworkTick(Tick), PlayerInput = input });
         internal void Step(float dt)
         { typeof(ServerPlayerMovementSystem).GetMethod("UpdateHaloTransfers", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(System, new object[] { Tick++, dt }); }
         internal void Cycle(Entity e)

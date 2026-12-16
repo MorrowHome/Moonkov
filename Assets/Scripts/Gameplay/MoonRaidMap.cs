@@ -1,6 +1,6 @@
 // 远征场景的总配置入口。服务端从这里拿出生点、撤离区域、物资位置、敌人数量和生存参数。
 // 这里存场景上的固定数据。撤离条件由 RaidExtractionRules 判断，物资生成由掉落逻辑负责。
-using Unity.NetCode;
+using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.UIElements;
 

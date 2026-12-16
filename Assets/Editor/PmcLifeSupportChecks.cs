@@ -7,7 +7,8 @@ using Unity.Entities;
 using Unity.Mathematics;
 using Unity.MP_FPS;
 using Unity.MP_FPS.Inventory;
-using Unity.NetCode;
+using Unity.Netcode;
+using Unity.Netcode.NetcodeTime;
 using Unity.Transforms;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -66,7 +67,7 @@ public static class PmcLifeSupportChecks
             "breathable air refills the real suit and does not trigger an emergency");
 
         health.Oxygen = 1; health.BreathableAir = false;
-        var brain = (DollSingerEnemyBrain)FormatterServices.GetUninitializedObject(typeof(DollSingerEnemyBrain));
+        var brain = (DollSingerEnemyBrain)FormatterServices.GetUninitializedObject(typeof(EntityState<DollSingerEnemyBrain>));
         brain.Inventory = inventory; brain.Action = PmcAction.Scavenge; brain.LastDamage = -100;
         brain.LastHealth = health.CurrentHealth; brain.SelfStatus = brain.ObservedSelfStatus = status;
         brain.Action = PmcAction.Retreat;
@@ -196,10 +197,10 @@ public static class PmcLifeSupportChecks
             var origin = new float3(20000, 0, 20000);
             var npc = manager.CreateEntity(typeof(DollSingerEnemy), typeof(Simulate), typeof(PredictedPlayerGhost), typeof(LocalTransform));
             manager.SetComponentData(npc, health); manager.SetComponentData(npc, LocalTransform.FromPosition(origin));
-            var brain = new DollSingerEnemyBrain { Inventory = inventory }; manager.AddComponentObject(npc, brain);
+            var brain = new DollSingerEnemyBrain { Inventory = inventory }; manager.AddState(npc, brain);
             var clash = manager.CreateEntity(typeof(DollSingerEnemy), typeof(ClashBot), typeof(Simulate), typeof(PredictedPlayerGhost), typeof(LocalTransform));
             manager.SetComponentData(clash, health); manager.SetComponentData(clash, LocalTransform.FromPosition(origin));
-            manager.AddComponentObject(clash, new DollSingerEnemyBrain { Inventory = inventory.Clone(), ClashParticipantId = 1 });
+            manager.AddState(clash, new DollSingerEnemyBrain { Inventory = inventory.Clone(), ClashParticipantId = 1 });
             void Tick(double now)
             {
                 world.SetTime(new TimeData(now, 1));
@@ -232,8 +233,8 @@ public static class PmcLifeSupportChecks
             EnergyShieldEquipment.Flush(ref running, inventory); manager.SetComponentData(npc, running);
             Tick(4);
             var hypoxic = manager.GetComponentData<PredictedPlayerGhost>(npc);
-            using var query = manager.CreateEntityQuery(typeof(TacticalServerWorld));
-            var tactical = manager.GetComponentObject<TacticalServerWorld>(query.GetSingletonEntity());
+            using var query = manager.CreateEntityQuery(typeof(EntityState<TacticalServerWorld>));
+            var tactical = manager.GetState<TacticalServerWorld>(query.GetSingletonEntity());
             if (!Near(hypoxic.CurrentHealth, running.CurrentHealth - 3) ||
                 !tactical.Statuses.TryGetValue(npc, out var status) || !Near((float)status.PmcStatusHealthDamage, 3))
                 throw new InvalidOperationException("Server hypoxia damage or pressure accounting failed.");

@@ -3,7 +3,7 @@
 using Unity.MP_FPS.DollSinger;
 using Unity.Entities;
 using Unity.Mathematics;
-using Unity.NetCode;
+using Unity.Netcode;
 using Unity.Transforms;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -298,7 +298,7 @@ namespace Unity.MP_FPS {
             m_ActionRaidId = 0;
             ResetBountyConnection();
             foreach (var world in World.All) {
-                if (!world.IsCreated || !world.IsClient() || world.IsThinClient()) continue;
+                if (!world.IsCreated || !ClientServerWorldExtensions.IsClient(world) || ClientServerWorldExtensions.IsThinClient(world)) continue;
                 m_World = world;
                 m_StateQuery = world.EntityManager.CreateEntityQuery(ComponentType.ReadOnly<RaidClientState>());
                 m_FieldRecordClock =
@@ -308,7 +308,7 @@ namespace Unity.MP_FPS {
                 m_ConnectionQuery = world.EntityManager.CreateEntityQuery(ComponentType.ReadOnly<NetworkId>(),
                     ComponentType.ReadOnly<NetworkStreamInGame>());
                 m_InventoryQuery =
-                    world.EntityManager.CreateEntityQuery(ComponentType.ReadOnly<RaidInventoryClientState>());
+                    world.EntityManager.CreateEntityQuery(ComponentType.ReadOnly<EntityState<RaidInventoryClientState>>());
                 break;
             }
         }
@@ -384,7 +384,7 @@ namespace Unity.MP_FPS {
             if (m_InventoryVisible) Utils.SetCursorVisible(true);
             MoonRaidMap.Active.ShowLoot(m_Snapshot.TakenMask, ready);
             var deathBags =
-                m_World.EntityManager.GetComponentObject<RaidDeathBagClientState>(m_StateQuery.GetSingletonEntity());
+                m_World.EntityManager.GetState<RaidDeathBagClientState>(m_StateQuery.GetSingletonEntity());
             MoonRaidMap.Active.ShowDeathBags(deathBags);
             int viewing = m_DissectingLootId >= 0 ? m_DissectingLootId : m_OpenedLootId;
             bool switchable = m_InventoryVisible && IsDroppedLoot(viewing) &&

@@ -20,7 +20,7 @@ public static class PmcSelfTreatmentChecks
     public static string Run()
     {
         s_Checks = 0;
-        var brain = (DollSingerEnemyBrain)FormatterServices.GetUninitializedObject(typeof(DollSingerEnemyBrain));
+        var brain = (DollSingerEnemyBrain)FormatterServices.GetUninitializedObject(typeof(EntityState<DollSingerEnemyBrain>));
         brain.Inventory = InventoryGraph.Create(false, false);
         brain.SelfStatus = new TacticalServerWorld.Status { Fire = 40, Bleed = 40 };
         brain.LastDamage = -100; brain.Action = PmcAction.Heal;

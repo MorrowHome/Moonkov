@@ -1,6 +1,6 @@
 using System;
 using Unity.Entities;
-using Unity.NetCode;
+using Unity.Netcode;
 using UnityEngine;
 using UnityEditor;
 
@@ -13,7 +13,9 @@ public static class MoonkovGhostLifetimeChecks
             throw new InvalidOperationException("Run in Edit mode with no server world.");
 
         var holder = new GameObject("Ghost lifetime check");
-        using var world = new World("Ghost lifetime check", WorldFlags.GameServer);
+        using var systems = new Unity.Collections.NativeList<SystemTypeIndex>(Unity.Collections.Allocator.Temp);
+        using var world = ClientServerBootstrap.CreateServerWorld("Ghost lifetime check", systems);
+        ScriptBehaviourUpdateOrder.RemoveWorldFromCurrentPlayerLoop(world);
         if (!ClientServerBootstrap.ServerWorlds.Contains(world))
             ClientServerBootstrap.ServerWorlds.Insert(0, world);
         try

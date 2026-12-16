@@ -6,7 +6,7 @@ using Unity.MP_FPS;
 using Unity.MP_FPS.Campaign;
 using Unity.MP_FPS.Inventory;
 using Unity.MP_FPS.Missions;
-using Unity.NetCode;
+using Unity.Netcode;
 using Unity.Transforms;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -78,7 +78,7 @@ public static partial class AlienEnemyChecks
                 var health = default(PredictedPlayerGhost); RaidHealth.Initialize(ref health); health.CurrentAmmo = 15; health.PrimaryAmmo = 15;
                 manager.SetComponentData(entity, health);
                 if (clash) { manager.AddComponent<ClashBot>(entity); brain.ClashParticipantId = 1; }
-                manager.AddComponentObject(entity, brain);
+                manager.AddState(entity, brain);
                 return brain;
             }
             var nearby = MakeBrain(origin + Vector3.forward * 8);

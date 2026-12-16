@@ -4,7 +4,7 @@ using System.Reflection;
 using Unity.Entities;
 using Unity.MP_FPS;
 using Unity.MP_FPS.Inventory;
-using Unity.NetCode;
+using Unity.Netcode;
 using UnityEditor;
 using BodyPart = Unity.MP_FPS.BodyPart;
 
@@ -34,7 +34,7 @@ public static class BountyClashBotAuthorityChecks
         var ally = match.JoinBot("Wing");match.JoinTeam(ally, match.Teams[bot.TeamId].Invite);
         foreach (var p in match.Players.Values) match.Ready(p, true, 0);
         match.Tick(10);foreach (var p in match.Players.Values) match.MarkDeployed(p.Id);match.Tick(11);
-        var host = em.CreateEntity();em.AddComponentObject(host, new BountyClashWorld { Match = match, Epoch = 1 });
+        var host = em.CreateEntity();em.AddState(host, new BountyClashWorld { Match = match, Epoch = 1 });
         Entity Actor(ClashParticipant p, int owner)
         {
             p.NetworkId = owner;
@@ -54,7 +54,7 @@ public static class BountyClashBotAuthorityChecks
         Check(Math.Abs(damage - 1) < .01f, "Bot friendly bullet bypassed 10 percent rule");
         var input = em.CreateEntity(typeof(PredictedClientInput));
         var registry = new ClashBotRegistry();
-        typeof(ClashBotRegistry).GetProperty("Epoch").SetValue(registry, 1);
+        typeof(EntityState<ClashBotRegistry>).GetProperty("Epoch").SetValue(registry, 1);
         var spawn = new ClashBotSpawnRequest { ParticipantId = bot.Id, TeamId = bot.TeamId, Slot = bot.Slot, Epoch = 1, OwnerNetworkId = bot.NetworkId };
         registry.PendingSpawns.Add(spawn);
         Check(registry.Register(spawn, botActor, input, InventoryGraph.Create(false)), "Valid actor registration failed");

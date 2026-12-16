@@ -3,7 +3,7 @@ using System;
 using Unity.MP_FPS.DollSinger;
 using Unity.Entities;
 using Unity.Mathematics;
-using Unity.NetCode;
+using Unity.Netcode;
 
 public struct PlayerInput {
     // 一条指令里有很多开关。每种操作占一个位，可以一起发送站姿、开火、举盾等状态。

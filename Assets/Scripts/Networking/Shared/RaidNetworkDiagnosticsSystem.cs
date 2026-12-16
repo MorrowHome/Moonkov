@@ -4,7 +4,7 @@ using System.Globalization;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.MP_FPS.EmbeddedNetworking;
-using Unity.NetCode;
+using Unity.Netcode;
 using Unity.Networking.Transport;
 using UnityEngine;
 
@@ -51,7 +51,7 @@ namespace Unity.MP_FPS {
             m_Frames++;
             if (now < m_NextSample) return;
             m_NextSample = now + 10;
-            bool server = World.IsServer();
+            bool server = ClientServerWorldExtensions.IsServer(World);
             var game = GameManager.GameConnection;
             // 找本局实际使用的 ICE 传输，好友房与官方客户端或独立服来源不同。没有活通道时不输出旧统计。
             var transport = game?.PeerRoom?.RaidTransport ??

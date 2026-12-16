@@ -5,7 +5,8 @@ using Gameplay.Leaderboard;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
-using Unity.NetCode;
+using Unity.Netcode;
+using Unity.Netcode.NetcodeTime;
 using Unity.Transforms;
 using UnityEngine;
 using UnityEngine.AI;
@@ -72,7 +73,7 @@ namespace Unity.MP_FPS {
         private NavMeshQueryFilter m_Filter;
 
         protected override void OnCreate() {
-            m_TacticalQuery = GetEntityQuery(typeof(TacticalServerWorld));
+            m_TacticalQuery = GetEntityQuery(typeof(EntityState<TacticalServerWorld>));
             m_Tuning = Resources.Load<DollSingerAITuning>("Moonkov/DollSingerAI");
             if (m_Tuning == null) m_Tuning = ScriptableObject.CreateInstance<DollSingerAITuning>();
             m_DefaultTuning = m_Tuning;
@@ -121,7 +122,7 @@ namespace Unity.MP_FPS {
         protected override void OnUpdate() {
             m_TacticalWorld = m_TacticalQuery.IsEmptyIgnoreFilter
                 ? null
-                : EntityManager.GetComponentObject<TacticalServerWorld>(m_TacticalQuery.GetSingletonEntity());
+                : EntityManager.GetState<TacticalServerWorld>(m_TacticalQuery.GetSingletonEntity());
             // 悬赏有独立的对局注册表和入场条件。满足时提前转到悬赏循环，不继续推进普通远征人群。
             if (BountyClashRuntime.Enabled(EntityManager)) {
                 if (ClashSoloRuntime.TryGetRegistry(EntityManager, out var registry) && MoonRaidMap.Active != null) {
@@ -164,7 +165,7 @@ namespace Unity.MP_FPS {
                          .Query<RefRO<DollSingerEnemy>, RefRO<LocalTransform>, RefRW<PredictedPlayerGhost>,
                              RefRW<PlayerInputComponent>>().WithAll<Simulate>().WithNone<ClashBot>()
                          .WithEntityAccess()) {
-                var brain = EntityManager.GetComponentObject<DollSingerEnemyBrain>(entity);
+                var brain = EntityManager.GetState<DollSingerEnemyBrain>(entity);
                 if (health.ValueRO.CurrentHealth <= 0) {
                     // 最后一次装备同步后还可能收到致命伤害。
                     // 护盾的实际剩余能量必须跟物品一起进入尸体。
@@ -184,7 +185,7 @@ namespace Unity.MP_FPS {
                     continue;
                 }
                 if (!EntityManager.HasComponent<GhostGameObjectLink>(entity)) continue;
-                var link = EntityManager.GetComponentObject<GhostGameObjectLink>(entity);
+                var link = EntityManager.GetComponentData<GhostGameObjectLink>(entity);
                 if (link.LinkedInstance == null) continue;
                 var ghost = link.LinkedInstance.GetComponent<PlayerGhost>();
                 if (ghost == null) continue;
@@ -210,7 +211,7 @@ namespace Unity.MP_FPS {
             using var enemies = query.ToEntityArray(Allocator.Temp);
             foreach (var enemy in enemies) {
                 if (EntityManager.HasComponent<ClashBot>(enemy)) continue;
-                RetireEnemy(enemy, EntityManager.GetComponentObject<DollSingerEnemyBrain>(enemy));
+                RetireEnemy(enemy, EntityManager.GetState<DollSingerEnemyBrain>(enemy));
                 var input = EntityManager.GetComponentData<DollSingerEnemy>(enemy).InputEntity;
                 if (EntityManager.Exists(input)) EntityManager.DestroyEntity(input);
                 EntityManager.DestroyEntity(enemy);
@@ -286,7 +287,7 @@ namespace Unity.MP_FPS {
                          .Query<RefRO<LocalTransform>, RefRO<PredictedPlayerGhost>, RefRO<GhostOwner>>()
                          .WithAll<GhostGameObjectLink, Simulate>().WithEntityAccess()) {
                 if (health.ValueRO.CurrentHealth <= 0 || owner.ValueRO.NetworkId == 0) continue;
-                var link = EntityManager.GetComponentObject<GhostGameObjectLink>(entity);
+                var link = EntityManager.GetComponentData<GhostGameObjectLink>(entity);
                 if (link.LinkedInstance == null) continue;
                 var alien = link.LinkedInstance.GetComponent<ProceduralAlienEnemy>();
                 Vector3 position = pose.ValueRO.Position;
@@ -381,7 +382,7 @@ namespace Unity.MP_FPS {
             if (count == m_Hits.Length || !EntityManager.Exists(target) ||
                 !EntityManager.HasComponent<GhostGameObjectLink>(target))
                 return false;
-            var targetRoot = EntityManager.GetComponentObject<GhostGameObjectLink>(target).LinkedInstance;
+            var targetRoot = EntityManager.GetComponentData<GhostGameObjectLink>(target).LinkedInstance;
             if (targetRoot == null) return false;
             float nearest = float.MaxValue;
             Transform hit = null;
@@ -470,7 +471,7 @@ namespace Unity.MP_FPS {
                 position = ground.point;
                 rotation = Quaternion.FromToRotation(Vector3.up, ground.normal) * rotation;
             }
-            var loot = EntityManager.GetComponentObject<RaidLootContainers>(
+            var loot = EntityManager.GetState<RaidLootContainers>(
                 SystemAPI.GetSingletonEntity<RaidLootWorld>());
             var carried = brain.IsCompanion ? Inventory.InventoryGraph.Create(false, false) : brain.Inventory;
             loot.Drop(carried, position, rotation, GameSettings.NormalizeCharacterIndex(characterIndex), now);

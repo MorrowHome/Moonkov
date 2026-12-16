@@ -41,7 +41,7 @@ public static class OxygenHandActionChecks
         Check(inventory.Graph.AddSupply("oxygen_canister", 1) == InventoryError.None, "Oxygen fixture fits pockets");
         var item = inventory.Graph.Items.Find(i => i.Code == "oxygen_canister");
         Check(inventory.BeginConsumable(health, item.Id, inventory.Graph.Version, float3.zero, 0) == InventoryError.None, "Timed refill starts");
-        em.AddComponentObject(connection, inventory);
+        em.AddState(connection, inventory);
         var publisher = world.GetOrCreateSystemManaged<RaidHandActionSystem>();
         world.SetTime(new TimeData(.25, .25f)); publisher.Update();
         var snapshot = em.GetComponentData<PredictedPlayerGhost>(actor);

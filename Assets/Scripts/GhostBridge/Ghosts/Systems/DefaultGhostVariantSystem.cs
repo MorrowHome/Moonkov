@@ -4,7 +4,7 @@ using Unity.Entities;
 using Unity.Mathematics;
 using Unity.Transforms;
 using UnityEngine.Scripting;
-using Unity.NetCode;
+using Unity.Netcode;
 
 /// <summary>
 /// NetCode 用于 <see cref="Unity.Transforms.LocalTransform"/> 的默认序列化方式。

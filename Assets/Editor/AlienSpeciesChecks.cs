@@ -4,7 +4,8 @@ using System.IO;
 using Unity.Entities;
 using Unity.MP_FPS;
 using Unity.MP_FPS.Inventory;
-using Unity.NetCode;
+using Unity.Netcode;
+using Unity.Netcode.NetcodeTime;
 using Unity.Transforms;
 using UnityEditor;
 using UnityEngine;
@@ -101,7 +102,7 @@ public static partial class AlienEnemyChecks
             }
             Require(sweep && slam && enraged, "Boss did not alternate sweep/slam across its health phase");
             var lootEntity = manager.CreateEntity(typeof(RaidLootWorld)); var loot = new RaidLootContainers(); loot.Initialize(1);
-            manager.AddComponentObject(lootEntity, loot);
+            manager.AddState(lootEntity, loot);
             SetHealth(manager, actor.GhostGameObject.LinkedEntity, 0); Step(actor, 2);
             Require(loot.DeathBags.Count == 1, "Boss loot did not drop exactly once");
             foreach (var bag in loot.DeathBags)

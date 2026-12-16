@@ -4,7 +4,7 @@ using Unity.Entities;
 using Unity.MP_FPS.Inventory;
 
 namespace Unity.MP_FPS {
-    public sealed class RaidDeathBagClientState : IComponentData {
+    public sealed class RaidDeathBagClientState {
         public readonly Dictionary<int, RaidCorpseRpc> Bags = new();
         public readonly Dictionary<int, string> ItemCodes = new();
         private readonly Dictionary<int, uint> m_Sequences = new();
@@ -59,7 +59,7 @@ namespace Unity.MP_FPS {
         }
     }
 
-    public sealed class RaidInventoryClientState : IComponentData {
+    public sealed class RaidInventoryClientState {
         public RaidResultManifest Result;
         public InventoryGraph Graph;
         public int RaidId;

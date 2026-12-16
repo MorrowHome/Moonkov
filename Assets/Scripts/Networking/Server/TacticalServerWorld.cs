@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Unity.MP_FPS {
     // 可变战术道具状态按服务端 World 隔离，不能用进程静态单例共享。
-    public sealed class TacticalServerWorld : IComponentData {
+    public sealed class TacticalServerWorld {
         // 飞行中、爆开后或摆在地上的状态独立存进这个对象，攻击者信息在创建时固定下来。客户端只收到它的显示快照。
         public sealed class Object {
             public uint Id;

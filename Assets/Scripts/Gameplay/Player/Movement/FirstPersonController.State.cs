@@ -1,6 +1,6 @@
 using Unity.Mathematics;
 using Unity.MP_FPS.DollSinger;
-using Unity.NetCode;
+using Unity.Netcode;
 using UnityEngine;
 
 public partial class FirstPersonController {

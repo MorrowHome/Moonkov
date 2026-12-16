@@ -3,7 +3,7 @@
 using System.Collections.Generic;
 using Unity.Entities;
 using Unity.Mathematics;
-using Unity.NetCode;
+using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -108,7 +108,7 @@ namespace Unity.MP_FPS {
             if (!EntityManager.HasBuffer<ClientCommandInput>(source)) return false;
             var now = new NetworkTick(tick);
             var commands = EntityManager.GetBuffer<ClientCommandInput>(source, true);
-            if (!commands.GetDataAtTick(now, out var command) || !command.Tick.IsValid ||
+            if (!CommandDataUtility.GetDataAtTick(commands, now, out var command) || !command.Tick.IsValid ||
                 command.Tick.IsNewerThan(now) || now.TicksSince(command.Tick) > 12)
                 return false;
             input = RaidHealth
@@ -166,7 +166,7 @@ namespace Unity.MP_FPS {
         }
 
         private bool ActiveTransferActor(Entity actor, bool allowBot) {
-            if (!IsHuman(actor)) return allowBot && EntityManager.HasComponent<DollSingerEnemyBrain>(actor);
+            if (!IsHuman(actor)) return allowBot && EntityManager.HasComponent<EntityState<DollSingerEnemyBrain>>(actor);
             if (!SystemAPI.TryGetSingletonBuffer<ClientsMap>(out var clients)) return false;
             int owner = EntityManager.GetComponentData<GhostOwner>(actor).NetworkId;
             if (owner >= clients.Length) return false;
@@ -182,7 +182,7 @@ namespace Unity.MP_FPS {
 
         private bool TransferVisible(Entity actor, float3 from, float3 to) {
             if (!EntityManager.HasComponent<GhostGameObjectLink>(actor)) return false;
-            var link = EntityManager.GetComponentObject<GhostGameObjectLink>(actor);
+            var link = EntityManager.GetComponentData<GhostGameObjectLink>(actor);
             if (!link.LinkedInstance) return false;
             var scene = link.LinkedInstance.gameObject.scene.GetPhysicsScene();
             var delta = to - from;

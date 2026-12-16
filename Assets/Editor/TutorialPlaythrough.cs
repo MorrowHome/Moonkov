@@ -5,7 +5,7 @@ using System.Reflection;
 using Unity.Entities;
 using Unity.MP_FPS;
 using Unity.MP_FPS.Inventory;
-using Unity.NetCode;
+using Unity.Netcode;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -124,10 +124,10 @@ public static class TutorialPlaythrough
                     view.GetType().GetMethod("QuickTransfer", Private).Invoke(view, new object[] { item });
                     Advance(16, "Normal inventory UI transfer requested", 1); break;
                 case 16:
-                    using (var inventory = world.EntityManager.CreateEntityQuery(typeof(RaidInventoryClientState)))
+                    using (var inventory = world.EntityManager.CreateEntityQuery(typeof(EntityState<RaidInventoryClientState>)))
                     {
                         if (inventory.IsEmptyIgnoreFilter) break;
-                        var state = world.EntityManager.GetComponentObject<RaidInventoryClientState>(inventory.GetSingletonEntity());
+                        var state = world.EntityManager.GetState<RaidInventoryClientState>(inventory.GetSingletonEntity());
                         if (state.Graph == null || !state.Graph.Items.Any(i => i.Code == "mooncore_fragment" && state.Graph.Carried(i))) break;
                     }
                     MissionRoleReview.Hold(Key.Tab, .2f); Advance(17, "Confirmed real carried sample", .6); break;

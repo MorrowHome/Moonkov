@@ -3,7 +3,8 @@
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
-using Unity.NetCode;
+using Unity.Netcode;
+using Unity.Netcode.NetcodeTime;
 using Unity.Transforms;
 using UnityEngine;
 using Unity.MP_FPS;
@@ -37,7 +38,7 @@ public partial class PlayerPredictionSystem : SingletonSystem<PlayerPredictionSy
         m_ProcessedClientInputCommands.Dispose();
         var query = GetEntityQuery(typeof(PlayerControllerLink));
         foreach (var entity in query.ToEntityArray(Allocator.Temp)) {
-            var controllerLink = SystemAPI.ManagedAPI.GetComponent<PlayerControllerLink>(entity);
+            var controllerLink = EntityManager.GetComponentData<PlayerControllerLink>(entity);
             controllerLink.Controller = null;
             EntityManager.SetComponentData(entity, controllerLink);
         }
@@ -81,7 +82,7 @@ public partial class PlayerPredictionSystem : SingletonSystem<PlayerPredictionSy
         foreach (var (predictedPlayer, entity) in SystemAPI.Query<RefRW<PredictedPlayerGhost>>().WithEntityAccess()
                      // 预测移动需要场景里的角色控制器。等桥接物体生成后把它的引用补到实体上，后面的查询就可以直接取。
                      .WithAll<Simulate, GhostGameObjectLink>().WithNone<PlayerControllerLink>()) {
-            var gameObjectLink = SystemAPI.ManagedAPI.GetComponent<GhostGameObjectLink>(entity);
+            var gameObjectLink = EntityManager.GetComponentData<GhostGameObjectLink>(entity);
             if (gameObjectLink.LinkedInstance != null &&
                 gameObjectLink.LinkedInstance.TryGetComponent<FirstPersonController>(out var controller))
                 ecb.AddComponent(entity, new PlayerControllerLink { Controller = controller });
@@ -108,7 +109,7 @@ public partial class PlayerPredictionSystem : SingletonSystem<PlayerPredictionSy
                 // 快照落后时可能还没包含一些输入的结果，
                 // 因此需要在本机重跑快照未包含的指令。
                 for (uint i = predictedClient.ValueRO.LastProcessedServerTick + 1; i < tick; i++)
-                    if (inputCommands.GetDataAtTick(new NetworkTick(i), out var missedCommand)) {
+                    if (CommandDataUtility.GetDataAtTick(inputCommands, new NetworkTick(i), out var missedCommand)) {
                         if (logPredictionWarnings)
                             Debug.LogWarning(
                                 $"[PlayerPredictionSystem] Adding missed command for tick {missedCommand.Tick.TickIndexForValidTick.ToString()} (current is {tick.ToString()})");
@@ -126,7 +127,7 @@ public partial class PlayerPredictionSystem : SingletonSystem<PlayerPredictionSy
             // else
             // {
             // 按预测 tick 到缓冲找对应的指令。重跑过去的预测时也能读到当时留下的操作。
-            if (inputCommands.GetDataAtTick(new NetworkTick(tick), out var inputCommand)) {
+            if (CommandDataUtility.GetDataAtTick(inputCommands, new NetworkTick(tick), out var inputCommand)) {
                 var input = inputCommand;
                 commands.Add(input);
                 // commands.Add(inputCommand);
@@ -137,7 +138,7 @@ public partial class PlayerPredictionSystem : SingletonSystem<PlayerPredictionSy
         foreach (var (predictedPlayer, controllerConsts, entity) in SystemAPI
                      .Query<RefRW<PredictedPlayerGhost>, RefRO<PredictedPlayerControllerConsts>>().WithEntityAccess()
                      .WithAll<Simulate, PlayerControllerLink>()) {
-            var controllerLink = SystemAPI.ManagedAPI.GetComponent<PlayerControllerLink>(entity);
+            var controllerLink = EntityManager.GetComponentData<PlayerControllerLink>(entity);
             // GameDebug.BurstLog("[PlayerPredictionSystem] PredictedPlayerGhost is Simulate");
             predictedPlayer.ValueRW.RequestApplyMovement = false;
             if (commands.Length > 0) {
@@ -263,7 +264,7 @@ public partial class PlayerPredictionSystem : SingletonSystem<PlayerPredictionSy
                      .Query<RefRW<PredictedPlayerGhost>, RefRO<LocalTransform>,
                          RefRO<PredictedPlayerControllerConsts>>().WithAll<Simulate, PlayerControllerLink>()
                      .WithEntityAccess()) {
-            var controllerLink = SystemAPI.ManagedAPI.GetComponent<PlayerControllerLink>(entity);
+            var controllerLink = EntityManager.GetComponentData<PlayerControllerLink>(entity);
             var controllerConsts = playerControllerConsts.ValueRO.ControllerConsts;
             var predictedPlayerGhostStates = predictedPlayerGhostStatesBufferLookup[entity];
             // 是否允许把多个 tick 的位移攒起来，由开关控制。应用位移时复用角色控制器，最后一次预测再写动画，画面就能接上这一帧算出的姿势。
